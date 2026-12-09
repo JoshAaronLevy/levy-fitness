@@ -44,16 +44,19 @@ struct WorkoutRow<Content: View>: View {
 }
 
 struct WorkoutActionStyle: ButtonStyle {
+  @Environment(\.isEnabled) private var isEnabled
+
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .font(.headline)
       .multilineTextAlignment(.center)
-      .foregroundStyle(WorkoutStyle.ink)
+      .foregroundStyle(isEnabled ? WorkoutStyle.ink : .secondary)
       .frame(maxWidth: .infinity, minHeight: 48)
       .padding(.horizontal, 16)
       .padding(.vertical, 4)
       .background(
-        WorkoutStyle.mint.opacity(configuration.isPressed ? 0.85 : 1),
+        isEnabled
+          ? WorkoutStyle.mint.opacity(configuration.isPressed ? 0.85 : 1) : WorkoutStyle.surface,
         in: RoundedRectangle(cornerRadius: 16)
       )
   }

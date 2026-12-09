@@ -10,7 +10,7 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace api",
-    "format": "xcrun swift-format format --in-place --recursive ios/LevyFitness && prettier --write package.json api/package.json api/tsconfig.json eslint.config.mjs README.md \"api/src/**/*.ts\"",
+    "format": "xcrun swift-format format --in-place --recursive ios/LevyFitness && prettier --write package.json api/package.json api/tsconfig.json eslint.config.mjs README.md shared/exercises.v1.json \"api/src/**/*.ts\"",
     "lint": "xcrun swift-format lint --strict --recursive ios/LevyFitness && eslint --max-warnings 0 eslint.config.mjs \"api/src/**/*.ts\"",
     "typecheck": "bash scripts/typecheck-swift.sh && tsc --noEmit --project api/tsconfig.json"
   },

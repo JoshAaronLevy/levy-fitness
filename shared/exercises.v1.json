@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "exercises": [
+    {
+      "id": "synchronized-biceps-curl",
+      "name": "Synchronized biceps curl",
+      "group": "biceps",
+      "structuredRank": 1,
+      "counting": "synchronized",
+      "startingPhase": "lift",
+      "setupCue": "Stand with a dumbbell at each side.",
+      "liftCue": "Curl both arms",
+      "lowerCue": "Lower both arms",
+      "loads": [
+        {
+          "basis": "perDumbbell",
+          "requiredEquipment": ["dumbbells"]
+        }
+      ]
+    },
+    {
+      "id": "alternating-supinating-curl",
+      "name": "Alternating supinating curl",
+      "group": "biceps",
+      "structuredRank": 2,
+      "counting": "perArm",
+      "startingPhase": "lift",
+      "setupCue": "Start with your palms facing in.",
+      "liftCue": "Curl and turn palm up",
+      "lowerCue": "Lower and turn palm in",
+      "loads": [
+        {
+          "basis": "perDumbbell",
+          "requiredEquipment": ["dumbbells"]
+        }
+      ]
+    },
+    {
+      "id": "alternating-hammer-curl",
+      "name": "Alternating hammer curl",
+      "group": "biceps",
+      "structuredRank": 3,
+      "counting": "perArm",
+      "startingPhase": "lift",
+      "setupCue": "Keep your palms facing in.",
+      "liftCue": "Curl",
+      "lowerCue": "Lower",
+      "loads": [
+        {
+          "basis": "perDumbbell",
+          "requiredEquipment": ["dumbbells"]
+        }
+      ]
+    },
+    {
+      "id": "synchronized-shoulder-press",
+      "name": "Synchronized shoulder press",
+      "group": "shoulders",
+      "structuredRank": 1,
+      "counting": "synchronized",
+      "startingPhase": "lift",
+      "setupCue": "Start with both dumbbells at shoulder height.",
+      "liftCue": "Press both arms",
+      "lowerCue": "Lower to shoulders",
+      "loads": [
+        {
+          "basis": "perDumbbell",
+          "requiredEquipment": ["dumbbells"]
+        }
+      ]
+    },
+    {
+      "id": "alternating-shoulder-press",
+      "name": "Alternating shoulder press",
+      "group": "shoulders",
+      "structuredRank": 2,
+      "counting": "perArm",
+      "startingPhase": "lift",
+      "setupCue": "Start with both dumbbells at shoulder height.",
+      "liftCue": "Press",
+      "lowerCue": "Lower to shoulder",
+      "loads": [
+        {
+          "basis": "perDumbbell",
+          "requiredEquipment": ["dumbbells"]
+        }
+      ]
+    },
+    {
+      "id": "alternating-supinating-shoulder-press",
+      "name": "Alternating supinating shoulder press",
+      "group": "shoulders",
+      "structuredRank": 3,
+      "counting": "perArm",
+      "startingPhase": "lift",
+      "setupCue": "Start at shoulder height with palms facing in.",
+      "liftCue": "Press and rotate outward",
+      "lowerCue": "Lower and rotate inward",
+      "loads": [
+        {
+          "basis": "perDumbbell",
+          "requiredEquipment": ["dumbbells"]
+        }
+      ]
+    },
+    {
+      "id": "synchronized-overhead-triceps-extension",
+      "name": "Synchronized overhead triceps extension",
+      "group": "triceps",
+      "structuredRank": 1,
+      "counting": "synchronized",
+      "startingPhase": "lower",
+      "setupCue": "Start with both arms overhead.",
+      "liftCue": "Extend both arms",
+      "lowerCue": "Bend both elbows",
+      "loads": [
+        {
+          "basis": "sharedDumbbell",
+          "requiredEquipment": ["dumbbells"]
+        },
+        {
+          "basis": "perDumbbell",
+          "requiredEquipment": ["dumbbells"]
+        }
+      ]
+    },
+    {
+      "id": "alternating-overhead-triceps-extension",
+      "name": "Alternating overhead triceps extension",
+      "group": "triceps",
+      "structuredRank": 2,
+      "counting": "perArm",
+      "startingPhase": "lower",
+      "setupCue": "Start with the dumbbells overhead.",
+      "liftCue": "Extend your arm",
+      "lowerCue": "Bend your elbow",
+      "loads": [
+        {
+          "basis": "perDumbbell",
+          "requiredEquipment": ["dumbbells"]
+        }
+      ]
+    },
+    {
+      "id": "squat",
+      "name": "Squat",
+      "group": "legs",
+      "structuredRank": 1,
+      "counting": "bilateral",
+      "startingPhase": "lower",
+      "setupCue": "Start standing with both feet planted.",
+      "liftCue": "Stand",
+      "lowerCue": "Lower",
+      "loads": [
+        {
+          "basis": "bodyweight",
+          "requiredEquipment": []
+        },
+        {
+          "basis": "perDumbbell",
+          "requiredEquipment": ["dumbbells"]
+        }
+      ]
+    },
+    {
+      "id": "alternating-lunge",
+      "name": "Alternating lunge",
+      "group": "legs",
+      "structuredRank": 2,
+      "counting": "perLeg",
+      "startingPhase": "lower",
+      "setupCue": "Start standing with both feet together.",
+      "liftCue": "Stand and bring feet together",
+      "lowerCue": "Step and lower",
+      "loads": [
+        {
+          "basis": "bodyweight",
+          "requiredEquipment": []
+        },
+        {
+          "basis": "perDumbbell",
+          "requiredEquipment": ["dumbbells"]
+        }
+      ]
+    }
+  ]
+}

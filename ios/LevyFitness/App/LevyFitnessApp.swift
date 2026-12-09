@@ -3,22 +3,20 @@ import SwiftUI
 
 @main
 struct LevyFitnessApp: App {
-  @State private var container: ModelContainer?
-  @State private var couldNotOpenStore = false
+  @State private var store: WorkoutSetupStore?
+  @State private var startupError: StartupError?
 
   var body: some Scene {
     WindowGroup {
       Group {
-        if let container {
-          WorkoutView()
-            .modelContainer(container)
-        } else if couldNotOpenStore {
+        if let store {
+          WorkoutView(store: store)
+            .modelContainer(store.container)
+        } else if let startupError {
           ContentUnavailableView {
-            Label("Couldn’t open local storage", systemImage: "externaldrive.badge.exclamationmark")
-          } description: {
-            Text("Your dumbbell settings will be available when local storage opens.")
+            Label(startupError.title, systemImage: "exclamationmark.circle")
           } actions: {
-            Button("Try again", action: openStore)
+            Button("Try again", action: openWorkout)
               .buttonStyle(.borderedProminent)
           }
         } else {
@@ -26,21 +24,40 @@ struct LevyFitnessApp: App {
         }
       }
       .task {
-        if container == nil && !couldNotOpenStore {
-          openStore()
+        if store == nil && startupError == nil {
+          openWorkout()
         }
       }
     }
   }
 
-  private func openStore() {
+  private func openWorkout() {
+    let catalog: ExerciseCatalog
     do {
-      let store = try ModelContainer(for: EquipmentProfile.self)
-      store.mainContext.autosaveEnabled = false
-      container = store
-      couldNotOpenStore = false
+      catalog = try ExerciseCatalog.bundled()
     } catch {
-      couldNotOpenStore = true
+      startupError = .catalog
+      return
+    }
+
+    do {
+      let container = try ModelContainer(for: EquipmentProfile.self, WorkoutSetupRecord.self)
+      container.mainContext.autosaveEnabled = false
+      store = try WorkoutSetupStore(container: container, catalog: catalog)
+      startupError = nil
+    } catch {
+      startupError = .storage
+    }
+  }
+
+  private enum StartupError {
+    case catalog, storage
+
+    var title: String {
+      switch self {
+      case .catalog: "Couldn’t load the exercise catalog"
+      case .storage: "Couldn’t open local storage"
+      }
     }
   }
 }
