@@ -1,0 +1,24 @@
+{
+  "name": "levy-fitness",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.22.3 <23"
+  },
+  "workspaces": [
+    "api"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace api",
+    "format": "xcrun swift-format format --in-place --recursive ios/LevyFitness && prettier --write package.json api/package.json api/tsconfig.json eslint.config.mjs README.md \"api/src/**/*.ts\"",
+    "lint": "xcrun swift-format lint --strict --recursive ios/LevyFitness && eslint --max-warnings 0 eslint.config.mjs \"api/src/**/*.ts\"",
+    "typecheck": "bash scripts/typecheck-swift.sh && tsc --noEmit --project api/tsconfig.json"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0"
+  }
+}
