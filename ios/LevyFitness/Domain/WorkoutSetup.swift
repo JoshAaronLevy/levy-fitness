@@ -1,3 +1,5 @@
+import Foundation
+
 enum EquipmentRoom: String, Codable, CaseIterable, Identifiable {
   case allEquipment, study
 
@@ -15,6 +17,15 @@ struct WorkoutSetup: Codable {
   var ownedEquipment = Set(Equipment.allCases)
   var studyEquipment = Set(Equipment.allCases).subtracting([.chinUpBar, .dipBars])
   var draft = WorkoutDraft(room: .allEquipment, equipment: Set(Equipment.allCases))
+  var session: WorkoutSession?
+  var reviewEdits: [PlannedSet.ID: WorkoutResultEdit]?
+  var progressionTimeZoneID: String?
+
+  var progressionCalendar: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = progressionTimeZoneID.flatMap(TimeZone.init(identifier:)) ?? .current
+    return calendar
+  }
 
   func preset(for room: EquipmentRoom) -> Set<Equipment> {
     switch room {
@@ -55,6 +66,7 @@ struct WorkoutDraft: Codable {
   var omittedExerciseIDs: Set<String> = []
   var preferredLoads: [String: LoadBasis] = [:]
   var extraSetExerciseIDs: [MuscleGroup: String] = [:]
+  var planning: WorkoutPlanningDraft?
 
   struct Allocation: Identifiable {
     let exercise: Exercise
@@ -62,6 +74,7 @@ struct WorkoutDraft: Codable {
     let setCount: Int
 
     var id: String { exercise.id }
+    var loadKey: ExerciseLoadKey { ExerciseLoadKey(exerciseID: id, basis: load) }
   }
 
   func options(for group: MuscleGroup, in catalog: ExerciseCatalog) -> [Exercise] {
@@ -112,5 +125,13 @@ struct WorkoutDraft: Codable {
     } else {
       omittedExerciseIDs.insert(exercise.id)
     }
+  }
+
+  mutating func editTargets(
+    for key: ExerciseLoadKey, _ edit: (inout WorkoutPlanningDraft.Entry) -> Void
+  ) {
+    var planning = planning ?? WorkoutPlanningDraft()
+    edit(&planning.entries[key, default: WorkoutPlanningDraft.Entry()])
+    self.planning = planning
   }
 }

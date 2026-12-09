@@ -41,7 +41,7 @@ Provide at least 44-point touch targets and readable labels for selection, side,
 
 ### Implementing one stage at a time
 
-Stages 1 and 2 are **implemented and awaiting user testing**. Stages 3–7 are **planned**. “Implement Stage 4” means deliver that stage on top of its predecessors. After each code stage, inspect script scope, then run `npm run format`, `npm run lint`, and `npm run typecheck` in that order. Fix reported issues, including warnings, and finish with all three clean on the final code. Limit assistant verification to source and Git inspection and those three checks. Josh owns launches and runtime acceptance. Exclude test code, harnesses, builds, and runtime checks from assistant work, including command hooks and CI. At handoff, report actual command outcomes, mark **implementation complete — awaiting user testing** only when true, give Josh the stage’s ordered actions with expected outcomes, and wait for his results before starting another stage.
+Stages 1–7 are **implemented and awaiting user testing**. “Implement Stage 4” means deliver that stage on top of its predecessors. After each code stage, inspect script scope, then run `npm run format`, `npm run lint`, and `npm run typecheck` in that order. Fix reported issues, including warnings, and finish with all three clean on the final code. Limit assistant verification to source and Git inspection and those three checks. Josh owns launches and runtime acceptance. Exclude test code, harnesses, builds, and runtime checks from assistant work, including command hooks and CI. At handoff, report actual command outcomes, mark **implementation complete — awaiting user testing** only when true, give Josh the stage’s ordered actions with expected outcomes, and wait for his results before starting another stage.
 
 ## Stage 1 — Establish the iPhone app and Express service
 
@@ -90,7 +90,7 @@ Stages 1 and 2 are **implemented and awaiting user testing**. Stages 3–7 are *
 
 ## Stage 3 — Set loads, choose a mode, and preview the workout
 
-**Deliverable.** The review shows the exact sequence and duration Josh will get, with the correct side count and dumbbell load for each physical set.
+**Deliverable.** The review shows the exact sequence and estimated duration, with the correct side count and dumbbell load for each physical set. In Stage 3, **Done** returns to weights and reps. Stage 4 connects this screen to workout playback.
 
 1. Use one row per selected variant with its allocated sets shown underneath. Display **25 lb each**, **25 lb · one shared dumbbell**, or **Bodyweight**, as appropriate. Use 5 lb steps within the actual dial range. Allow explicit first-use weight entry while the limits are unknown. Bodyweight has an empty numeric load. Default every new working target to eight, labeled **8 per side** for alternating work. Allow per-set edits.
 2. Read the most recent submitted actual load for that variant and basis, its start date at that load, last use, and number of workouts. First use reads **First workout**. At an existing load, prefill the latest submitted working targets for matching occurrences. A new occurrence starts at eight. Preserve edits made to the current draft. Stage 5 supplies recorded history and Stage 6 adds progression proposals.
@@ -150,6 +150,8 @@ Stages 1 and 2 are **implemented and awaiting user testing**. Stages 3–7 are *
 
 **Deliverable.** Josh can put down the weights, change just the exceptions, and submit the whole workout in one action.
 
+Workouts already logged in Stage 4 carry forward with their paced reps and planned weight as their initial actuals. They can be corrected in History.
+
 1. Keep the plan, paced cycles, and submitted actuals distinct. Fully paced sets open in Review prefilled with the planned weight and reps. An early-ended set starts with its completed cycles, including separate left/right counts where relevant. A future set is marked **Unreached**. Show an uncertain recovery segment for review. During warm-up, working sets, pauses, and rests, the player handles timing and equipment cues. All performance confirmation happens on the final Review screen.
 2. Group review rows by exercise, retaining their original set IDs even after a Random workout. Allow inline changes to weight and reps for each set, actual left/right counts for alternating work, and **Skipped**. Preserve zero, skipped, and unreached distinctly. **Log workout** submits all prefilled and edited results in one local save, including a workout ended early. Closing Review preserves its draft. Count only submitted workouts in history, levels, and progression. Later corrections from History update the record’s revision and recompute derived results.
 3. History lists date, groups, mode, sets performed, and elapsed time. In detail, show actuals beside planned targets, warm-up, working and rest durations, and each pause’s reason and duration. Show manual count and total, such as **2 pauses · 1:15**, with automatic interruptions listed separately. Freeze total elapsed time at the last rep or explicit end. Time spent reviewing belongs outside workout duration.
@@ -198,6 +200,8 @@ Stages 1 and 2 are **implemented and awaiting user testing**. Stages 3–7 are *
 ## Stage 7 — Save through Render and Neon with a small offline fallback
 
 **Deliverable.** With the API configured, logging normally saves to the phone and uploads immediately. A lost connection during a workout leaves one recoverable local record that can be sent later.
+
+Deployment and runtime acceptance use the disposable Neon branch and separate Render service described in the README. On an empty installation, **Start backup on this iPhone** enables uploading. **Restore saved workouts** imports History first and applies the remote profile when **Restore equipment settings** is selected.
 
 1. Host Express as a **Render Web Service**. Listen on `0.0.0.0` and Render’s `PORT`, set the health path to `/health/live`, and document the Node workspace’s install/build and start commands for Josh’s deployment. Use the service’s HTTPS URL on the iPhone. Store the personal bearer token and pooled Neon `DATABASE_URL` as service secrets. Use a direct `MIGRATION_DATABASE_URL` for explicit numbered migrations. Document creating a Neon project and selecting a disposable branch for first use. [Render web services](https://render.com/docs/web-services) · [Render environment variables](https://render.com/docs/configure-environment-variables) · [Neon connection guide](https://neon.com/docs/get-started/connect-neon)
 2. Add `workouts`, a single-owner `profile`, and migration bookkeeping in Postgres. One workout row holds its UUID, document schema version, revision, start time, and a JSONB snapshot including both queues, actuals, pauses, and answered check-ins. Index by start time and ID. Store equipment settings and room presets in the profile. Rebuild levels and progression from submitted workout data after restore.

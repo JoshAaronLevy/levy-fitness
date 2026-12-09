@@ -20,6 +20,26 @@
 		A57A6E010000000000000030 /* EquipmentTodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E01000000000000002A; };
 		A57A6E010000000000000031 /* ExerciseSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E01000000000000002B; };
 		A57A6E010000000000000032 /* exercises.v1.json in Resources */ = {isa = PBXBuildFile; fileRef = A57A6E01000000000000002C; };
+		A57A6E010000000000000038 /* WorkoutPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000033; };
+		A57A6E010000000000000039 /* WorkoutPrescription.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000034; };
+		A57A6E01000000000000003A /* SubmittedWorkoutSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000035; };
+		A57A6E01000000000000003B /* WorkoutWeightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000036; };
+		A57A6E01000000000000003C /* WorkoutPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000037; };
+		A57A6E010000000000000043 /* WarmUpCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E01000000000000003D; };
+		A57A6E010000000000000044 /* WorkoutSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E01000000000000003E; };
+		A57A6E010000000000000045 /* WorkoutPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E01000000000000003F; };
+		A57A6E010000000000000046 /* WorkoutLiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000040; };
+		A57A6E010000000000000047 /* WorkoutReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000041; };
+		A57A6E010000000000000048 /* warmups.v1.json in Resources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000042; };
+		A57A6E01000000000000004C /* WorkoutResults.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000049; };
+		A57A6E01000000000000004D /* WorkoutResultGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E01000000000000004A; };
+		A57A6E01000000000000004E /* WorkoutHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E01000000000000004B; };
+		A57A6E010000000000000052 /* ExerciseProgression.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E01000000000000004F; };
+		A57A6E010000000000000053 /* WorkoutCheckInsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000050; };
+		A57A6E010000000000000054 /* ExerciseProgressHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000051; };
+		A57A6E010000000000000058 /* BackupClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000055; };
+		A57A6E010000000000000059 /* WorkoutBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000056; };
+		A57A6E01000000000000005A /* BackupSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000057; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +59,26 @@
 		A57A6E01000000000000002A /* EquipmentTodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EquipmentTodayView.swift; sourceTree = "<group>"; };
 		A57A6E01000000000000002B /* ExerciseSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSelectionView.swift; sourceTree = "<group>"; };
 		A57A6E01000000000000002C /* exercises.v1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = exercises.v1.json; path = ../shared/exercises.v1.json; sourceTree = SOURCE_ROOT; };
+		A57A6E010000000000000033 /* WorkoutPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutPlan.swift; sourceTree = "<group>"; };
+		A57A6E010000000000000034 /* WorkoutPrescription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutPrescription.swift; sourceTree = "<group>"; };
+		A57A6E010000000000000035 /* SubmittedWorkoutSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubmittedWorkoutSet.swift; sourceTree = "<group>"; };
+		A57A6E010000000000000036 /* WorkoutWeightsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutWeightsView.swift; sourceTree = "<group>"; };
+		A57A6E010000000000000037 /* WorkoutPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutPreviewView.swift; sourceTree = "<group>"; };
+		A57A6E01000000000000003D /* WarmUpCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WarmUpCatalog.swift; sourceTree = "<group>"; };
+		A57A6E01000000000000003E /* WorkoutSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSession.swift; sourceTree = "<group>"; };
+		A57A6E01000000000000003F /* WorkoutPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutPlayer.swift; sourceTree = "<group>"; };
+		A57A6E010000000000000040 /* WorkoutLiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLiveView.swift; sourceTree = "<group>"; };
+		A57A6E010000000000000041 /* WorkoutReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutReviewView.swift; sourceTree = "<group>"; };
+		A57A6E010000000000000042 /* warmups.v1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = warmups.v1.json; path = ../shared/warmups.v1.json; sourceTree = SOURCE_ROOT; };
+		A57A6E010000000000000049 /* WorkoutResults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutResults.swift; sourceTree = "<group>"; };
+		A57A6E01000000000000004A /* WorkoutResultGroups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutResultGroups.swift; sourceTree = "<group>"; };
+		A57A6E01000000000000004B /* WorkoutHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutHistoryView.swift; sourceTree = "<group>"; };
+		A57A6E01000000000000004F /* ExerciseProgression.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseProgression.swift; sourceTree = "<group>"; };
+		A57A6E010000000000000050 /* WorkoutCheckInsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutCheckInsView.swift; sourceTree = "<group>"; };
+		A57A6E010000000000000051 /* ExerciseProgressHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseProgressHistoryView.swift; sourceTree = "<group>"; };
+		A57A6E010000000000000055 /* BackupClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupClient.swift; sourceTree = "<group>"; };
+		A57A6E010000000000000056 /* WorkoutBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutBackup.swift; sourceTree = "<group>"; };
+		A57A6E010000000000000057 /* BackupSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSettingsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -56,6 +96,7 @@
 				A57A6E010000000000000010,
 				A57A6E010000000000000011,
 				A57A6E010000000000000013,
+				A57A6E01000000000000005B /* Networking */,
 				A57A6E010000000000000012,
 				A57A6E010000000000000016,
 				A57A6E01000000000000000F,
@@ -86,6 +127,12 @@
 				A57A6E010000000000000019,
 				A57A6E010000000000000027 /* ExerciseCatalog.swift */,
 				A57A6E010000000000000028 /* WorkoutSetup.swift */,
+				A57A6E010000000000000033 /* WorkoutPlan.swift */,
+				A57A6E010000000000000034 /* WorkoutPrescription.swift */,
+				A57A6E01000000000000003D /* WarmUpCatalog.swift */,
+				A57A6E01000000000000003E /* WorkoutSession.swift */,
+				A57A6E010000000000000049 /* WorkoutResults.swift */,
+				A57A6E01000000000000004F /* ExerciseProgression.swift */,
 			);
 			path = Domain;
 			sourceTree = "<group>";
@@ -95,6 +142,7 @@
 			children = (
 				A57A6E01000000000000001A,
 				A57A6E010000000000000029 /* WorkoutSetupStore.swift */,
+				A57A6E010000000000000035 /* SubmittedWorkoutSet.swift */,
 			);
 			path = Persistence;
 			sourceTree = "<group>";
@@ -112,6 +160,7 @@
 			isa = PBXGroup;
 			children = (
 				A57A6E01000000000000001C,
+				A57A6E010000000000000057 /* BackupSettingsView.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -122,6 +171,15 @@
 				A57A6E01000000000000001B,
 				A57A6E01000000000000002A /* EquipmentTodayView.swift */,
 				A57A6E01000000000000002B /* ExerciseSelectionView.swift */,
+				A57A6E010000000000000036 /* WorkoutWeightsView.swift */,
+				A57A6E010000000000000037 /* WorkoutPreviewView.swift */,
+				A57A6E01000000000000003F /* WorkoutPlayer.swift */,
+				A57A6E010000000000000040 /* WorkoutLiveView.swift */,
+				A57A6E010000000000000041 /* WorkoutReviewView.swift */,
+				A57A6E01000000000000004A /* WorkoutResultGroups.swift */,
+				A57A6E01000000000000004B /* WorkoutHistoryView.swift */,
+				A57A6E010000000000000050 /* WorkoutCheckInsView.swift */,
+				A57A6E010000000000000051 /* ExerciseProgressHistoryView.swift */,
 			);
 			path = Workout;
 			sourceTree = "<group>";
@@ -132,8 +190,18 @@
 				A57A6E01000000000000001D,
 				A57A6E01000000000000001E,
 				A57A6E01000000000000002C /* exercises.v1.json */,
+				A57A6E010000000000000042 /* warmups.v1.json */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		A57A6E01000000000000005B /* Networking */ = {
+			isa = PBXGroup;
+			children = (
+				A57A6E010000000000000055 /* BackupClient.swift */,
+				A57A6E010000000000000056 /* WorkoutBackup.swift */,
+			);
+			path = Networking;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -180,6 +248,7 @@
 				A57A6E010000000000000025,
 				A57A6E010000000000000026,
 				A57A6E010000000000000032 /* exercises.v1.json in Resources */,
+				A57A6E010000000000000048 /* warmups.v1.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -201,6 +270,25 @@
 				A57A6E01000000000000002F /* WorkoutSetupStore.swift in Sources */,
 				A57A6E010000000000000030 /* EquipmentTodayView.swift in Sources */,
 				A57A6E010000000000000031 /* ExerciseSelectionView.swift in Sources */,
+				A57A6E010000000000000038 /* WorkoutPlan.swift in Sources */,
+				A57A6E010000000000000039 /* WorkoutPrescription.swift in Sources */,
+				A57A6E01000000000000003A /* SubmittedWorkoutSet.swift in Sources */,
+				A57A6E01000000000000003B /* WorkoutWeightsView.swift in Sources */,
+				A57A6E01000000000000003C /* WorkoutPreviewView.swift in Sources */,
+				A57A6E010000000000000043 /* WarmUpCatalog.swift in Sources */,
+				A57A6E010000000000000044 /* WorkoutSession.swift in Sources */,
+				A57A6E010000000000000045 /* WorkoutPlayer.swift in Sources */,
+				A57A6E010000000000000046 /* WorkoutLiveView.swift in Sources */,
+				A57A6E010000000000000047 /* WorkoutReviewView.swift in Sources */,
+				A57A6E01000000000000004C /* WorkoutResults.swift in Sources */,
+				A57A6E01000000000000004D /* WorkoutResultGroups.swift in Sources */,
+				A57A6E01000000000000004E /* WorkoutHistoryView.swift in Sources */,
+				A57A6E010000000000000052 /* ExerciseProgression.swift in Sources */,
+				A57A6E010000000000000053 /* WorkoutCheckInsView.swift in Sources */,
+				A57A6E010000000000000054 /* ExerciseProgressHistoryView.swift in Sources */,
+				A57A6E010000000000000058 /* BackupClient.swift in Sources */,
+				A57A6E010000000000000059 /* WorkoutBackup.swift in Sources */,
+				A57A6E01000000000000005A /* BackupSettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

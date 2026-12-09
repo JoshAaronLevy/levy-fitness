@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "movements": [
+    {
+      "id": "bubble-pop",
+      "focus": "upperBody",
+      "name": "Bubble Pop",
+      "cue": "Reach up and pop make-believe bubbles, one hand at a time."
+    },
+    {
+      "id": "bird-school",
+      "focus": "upperBody",
+      "name": "Bird School",
+      "cue": "Spread your wings and flap like a bird learning to fly."
+    },
+    {
+      "id": "rainbow-painter",
+      "focus": "upperBody",
+      "name": "Rainbow Painter",
+      "cue": "Paint a big rainbow in the air from side to side."
+    },
+    {
+      "id": "otter-paddle",
+      "focus": "upperBody",
+      "name": "Otter Paddle",
+      "cue": "Paddle your paws as if you’re floating down a stream."
+    },
+    {
+      "id": "train-whistle",
+      "focus": "upperBody",
+      "name": "Train Whistle",
+      "cue": "Take turns pulling imaginary whistle cords overhead."
+    },
+    {
+      "id": "window-washer",
+      "focus": "upperBody",
+      "name": "Window Washer",
+      "cue": "Draw circles on an imaginary window with both hands."
+    },
+    {
+      "id": "riverdance-feet",
+      "focus": "lowerBody",
+      "name": "Riverdance Feet",
+      "cue": "Tap your heels and toes to your own little tune."
+    },
+    {
+      "id": "pony-gallop",
+      "focus": "lowerBody",
+      "name": "Pony Gallop",
+      "cue": "Take little galloping steps on the spot."
+    },
+    {
+      "id": "penguin-parade",
+      "focus": "lowerBody",
+      "name": "Penguin Parade",
+      "cue": "Waddle a few tiny steps each way."
+    },
+    {
+      "id": "puddle-patrol",
+      "focus": "lowerBody",
+      "name": "Puddle Patrol",
+      "cue": "Step over pretend puddles, changing feet each time."
+    },
+    {
+      "id": "moon-boots",
+      "focus": "lowerBody",
+      "name": "Moon Boots",
+      "cue": "March as if your boots are full of moon dust."
+    },
+    {
+      "id": "tiptoe-mouse",
+      "focus": "lowerBody",
+      "name": "Tiptoe Mouse",
+      "cue": "Creep on the spot as quietly as a mouse."
+    },
+    {
+      "id": "robot-parade",
+      "focus": "wholeBody",
+      "name": "Robot Parade",
+      "cue": "March and swing your bent robot arms."
+    },
+    {
+      "id": "firefly-catch",
+      "focus": "wholeBody",
+      "name": "Firefly Catch",
+      "cue": "Step sideways and reach for a glowing firefly."
+    },
+    {
+      "id": "jellyfish-wiggle",
+      "focus": "wholeBody",
+      "name": "Jellyfish Wiggle",
+      "cue": "Sway side to side and let your arms float along."
+    },
+    {
+      "id": "rocket-launch",
+      "focus": "wholeBody",
+      "name": "Rocket Launch",
+      "cue": "Bend a little, then stand tall and reach for space."
+    },
+    {
+      "id": "dinosaur-march",
+      "focus": "wholeBody",
+      "name": "Dinosaur March",
+      "cue": "Take small dinosaur steps and swing your tiny arms."
+    },
+    {
+      "id": "row-the-boat",
+      "focus": "wholeBody",
+      "name": "Row the Boat",
+      "cue": "Rock from foot to foot and pull imaginary oars."
+    },
+    {
+      "id": "pirate-lookout",
+      "focus": "wholeBody",
+      "name": "Pirate Lookout",
+      "cue": "March while shading your eyes to spot the shore."
+    },
+    {
+      "id": "elephant-walk",
+      "focus": "wholeBody",
+      "name": "Elephant Walk",
+      "cue": "Step in place and swing an arm like a trunk."
+    }
+  ]
+}

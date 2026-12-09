@@ -2,6 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct EquipmentSettingsView: View {
+  @Environment(WorkoutBackup.self) private var backup
   @Environment(\.dismiss) private var dismiss
   @Environment(\.locale) private var locale
   @Environment(\.modelContext) private var modelContext
@@ -32,6 +33,14 @@ struct EquipmentSettingsView: View {
               .font(.subheadline)
               .foregroundStyle(.red)
           }
+          NavigationLink {
+            BackupSettingsView()
+          } label: {
+            WorkoutRow(title: "Backup") {
+              Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            }
+          }
+          .buttonStyle(.plain)
         }
         .padding(24)
         .frame(maxWidth: 560)
@@ -106,6 +115,7 @@ struct EquipmentSettingsView: View {
 
     do {
       try modelContext.save()
+      backup.requestUpload()
       dismiss()
     } catch {
       modelContext.rollback()

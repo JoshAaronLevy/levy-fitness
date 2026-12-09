@@ -1,6 +1,6 @@
 # Levy Fitness
 
-A personal iPhone workout app and an Express API. Choose your muscle groups and equipment, then prepare and edit your working sets. [See the staged MVP plan](app-mvp-plan.md).
+A personal iPhone workout app and an Express API. Choose your muscle groups and equipment, enter weights and reps, and preview a structured or randomized workout. [See the staged MVP plan](app-mvp-plan.md).
 
 ## Run on an iPhone or simulator
 
@@ -12,7 +12,28 @@ A personal iPhone workout app and an Express API. Choose your muscle groups and 
 
 1. Select muscle groups and use their reorder menus to change the order. Open **Equipment today** to choose **All equipment** or **Study**. The switches apply to the current workout. Use **Edit Study preset** to change the Study defaults for future workouts.
 2. Tap **Prepare exercises**. The default allocation is three sets each for biceps, shoulders, and triceps, plus two sets per selected leg movement. With two movements in an upper-body group, the **Extra set** picker assigns the third set.
-3. Tap **Done** to return to the muscle picker. The app saves your choices while you work and restores the draft when you reopen it. **New workout** in the workout menu clears the draft and applies the saved preset for the current room.
+3. Tap **Set weights**. Choose a dial weight for each weighted exercise. You can type the weight directly if your dial limits are unknown. Edit the reps for any set. Alternating movements count reps per side.
+4. Tap **Choose mode**, pick **Structured** or **Random**, and expand **Full set order**. The preview shows the first lift, estimated duration, and upcoming dumbbell adjustments. The app saves the generated order when you reopen the same draft.
+
+The app saves your choices while you work. **New workout** in the workout menu clears the draft and applies the saved preset for the current room.
+
+## Play a workout
+
+Tap **Start workout**. Eight 15-second warm-up prompts lead into the first lift. Follow the meter during each working set and use the 45-second rest to check the next exercise and set the dumbbells.
+
+Tap **Pause** to stop at the current cue, then **Resume** to continue. Locking the phone or switching apps pauses playback. Reopening Levy Fitness restores the active workout or its review. From a paused working set, tap **Finish set early** to move on, or **End workout** to review what you reached.
+
+Review prefills results from the timer and groups sets by exercise. Expand a set to correct its weight or reps, edit each side of an alternating set, or mark it skipped. **Close review** preserves your edits. **Log workout** saves the submitted results locally and returns to setup.
+
+## Review history
+
+Open **History** from the workout toolbar. A workout shows the original targets alongside actuals and breaks down warm-up, work, rest, and pauses. **Edit results** and **Save corrections** update its actuals. The weight screen uses submitted sets for each exercise and load type to show last use, time at that weight, and the number of workouts at that weight.
+
+## Track exercise progress
+
+Open **History → Progress** to compare exercise levels and see each exercise’s logged weights and reps, last improvement, and next check-in. The first positive workout establishes Level 1. A heavier working weight earns the next level once you log at least eight reps on every assigned set.
+
+When a check-in is due, **Set weights** offers the next rep target or eligible 5 lb increase. Accept it for today, keep your targets, or continue without answering. Answered check-ins are saved when you log the workout. An earned weight increase can appear before the two-week check-in.
 
 The app bundles Barlow Semi Condensed SemiBold under the SIL Open Font License. [Font source](https://github.com/google/fonts/tree/89f5431ff0db41bd2fe3f7ba21a723a01622428b/ofl/barlowsemicondensed) · [Bundled license](ios/LevyFitness/Resources/Barlow-OFL.txt)
 
@@ -25,7 +46,17 @@ npm ci
 npm run dev
 ```
 
-Open [the local health endpoint](http://127.0.0.1:3000/health/live). It returns `{"status":"ok"}`. For a different host or port, copy `api/.env.example` to `api/.env`, edit it, and restart the API. The Stage 1 endpoint runs independently of the app and Neon. The API uses Node’s built-in TypeScript support. [Node.js TypeScript documentation](https://nodejs.org/docs/latest-v22.x/api/typescript.html)
+The [local health endpoint](http://127.0.0.1:3000/health/live) returns `{"status":"ok"}`. For a different host or port, copy `api/.env.example` to `api/.env`, edit it, and restart the API. The liveness route runs independently of the app and Neon. The API uses Node’s built-in TypeScript support. [Node.js TypeScript documentation](https://nodejs.org/docs/latest-v22.x/api/typescript.html)
+
+## Set up backup on Render and Neon
+
+1. Create a Neon project and a disposable branch for the first walkthrough. In **Connect**, select that branch and copy both connection strings. Use the pooled URL for the service and the direct URL for migrations. Keep TLS enabled. The example uses `sslmode=verify-full`. [Neon connection guide](https://neon.com/docs/get-started/connect-neon) · [Neon pooling guide](https://neon.com/docs/connect/connection-pooling)
+2. Copy `api/.env.example` to the ignored `api/.env` file and enter the direct URL as `MIGRATION_DATABASE_URL`. From the repository root, run `npm ci` and `npm run migrate --workspace api`. The migration command records which numbered SQL files ran on the selected branch.
+3. In Render, create a **Node Web Service** connected to this repository. Set the build command to `npm ci --omit=dev`, the start command to `npm run start --workspace api`, and the health check path to `/health/live`. Use the Node version in `.nvmrc`. The server binds to `0.0.0.0` on Render and uses its supplied `PORT`. [Render web services](https://render.com/docs/web-services)
+4. In the service’s environment settings, set `DATABASE_URL` to the pooled URL and `BACKUP_TOKEN` to a random token. You can generate one with `openssl rand -hex 32`. Use a separate Render service URL for the disposable Neon branch so its backup status stays independent of your regular service. [Render environment variables](https://render.com/docs/configure-environment-variables)
+5. Open **Settings → Backup** on the iPhone and save the service’s HTTPS address and the same token. A phone with existing logged workouts starts backing them up. An empty phone offers **Restore saved workouts** or **Start backup on this iPhone**. Turn on **Restore equipment settings** before restoring if you also want the saved room presets and dial limits.
+
+Each workout saves locally before upload. History shows **Waiting to upload** or **Backed up**. After reconnecting, bring the app to the foreground or tap **Sync now**. Repeat uploads use the same workout ID and revision. Restore imports submitted workouts and rebuilds exercise progress from them. Unfinished workouts and review drafts stay on the training phone.
 
 ## Source checks
 
@@ -37,4 +68,4 @@ npm run lint
 npm run typecheck
 ```
 
-The source commands cover the Swift app directory and the authored API files. The formatter also covers the listed configuration files, exercise catalog, and README. Swift typechecking uses the simulator SDK and the project’s iOS 17 and Swift 6 settings. The API uses TypeScript’s no-emit check.
+The source commands cover the Swift app directory and the authored API files. The formatter also covers the listed configuration files, workout catalogs, and README. Swift typechecking uses the simulator SDK and the project’s iOS 17 and Swift 6 settings. The API uses TypeScript’s no-emit check.

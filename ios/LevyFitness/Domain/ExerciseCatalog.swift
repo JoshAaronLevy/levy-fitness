@@ -39,7 +39,7 @@ enum LoadBasis: String, Codable, Identifiable {
 }
 
 struct Exercise: Decodable, Identifiable {
-  enum Counting: String, Decodable {
+  enum Counting: String, Codable {
     case synchronized, bilateral, perArm, perLeg
 
     var label: String {
@@ -50,9 +50,21 @@ struct Exercise: Decodable, Identifiable {
       case .perLeg: "Reps per leg"
       }
     }
+
+    var cyclesPerRep: Int {
+      switch self {
+      case .synchronized, .bilateral: 1
+      case .perArm, .perLeg: 2
+      }
+    }
+
+    func repLabel(_ reps: Int) -> String {
+      if cyclesPerRep == 2 { return "\(reps) per side" }
+      return reps == 1 ? "1 rep" : "\(reps) reps"
+    }
   }
 
-  enum Phase: String, Decodable {
+  enum Phase: String, Codable {
     case lift, lower
   }
 

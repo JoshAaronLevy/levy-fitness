@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ExerciseSelectionView: View {
   @Environment(\.dismiss) private var dismiss
+  @State private var showsWeights = false
 
   let store: WorkoutSetupStore
   let editEquipment: () -> Void
@@ -29,12 +30,15 @@ struct ExerciseSelectionView: View {
         groupSection(group)
       }
     } bottom: {
-      Button("Done") {
+      Button("Set weights") {
         if store.showsSaveError { store.save() }
-        if !store.showsSaveError { dismiss() }
+        if !store.showsSaveError { showsWeights = true }
       }
       .buttonStyle(WorkoutActionStyle())
       .disabled(!ready)
+    }
+    .navigationDestination(isPresented: $showsWeights) {
+      WorkoutWeightsView(store: store)
     }
   }
 

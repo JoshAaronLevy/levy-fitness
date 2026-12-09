@@ -1,7 +1,7 @@
 import Foundation
 
 struct DumbbellRange {
-  private static let stepHundredths = 500
+  static let stepHundredths = 500
 
   let lightest: Int
   let heaviest: Int
@@ -22,6 +22,19 @@ struct DumbbellRange {
     self.heaviest = high
   }
 
+  init?(lightestHundredths: Int, heaviestHundredths: Int) {
+    guard lightestHundredths > 0, heaviestHundredths > lightestHundredths,
+      (heaviestHundredths - lightestHundredths).isMultiple(of: Self.stepHundredths)
+    else { return nil }
+    lightest = lightestHundredths
+    heaviest = heaviestHundredths
+  }
+
+  func contains(_ weight: Int) -> Bool {
+    (lightest...heaviest).contains(weight)
+      && (weight - lightest).isMultiple(of: Self.stepHundredths)
+  }
+
   static func display(_ hundredths: Int?, locale: Locale) -> String {
     guard let hundredths else { return "" }
     let pounds = Decimal(hundredths) / 100
@@ -29,7 +42,7 @@ struct DumbbellRange {
       .number.locale(locale).grouping(.never).precision(.fractionLength(0...2)))
   }
 
-  private static func hundredths(from input: String, locale: Locale) -> Int? {
+  static func hundredths(from input: String, locale: Locale) -> Int? {
     let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
     let parts = text.components(separatedBy: locale.decimalSeparator ?? ".")
     let whole = parts[0]

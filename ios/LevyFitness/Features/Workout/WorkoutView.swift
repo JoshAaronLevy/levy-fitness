@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct WorkoutView: View {
+  @Environment(WorkoutPlayer.self) private var player
+  @Environment(\.locale) private var locale
   let store: WorkoutSetupStore
 
   @State private var sheet: WorkoutSheet?
@@ -21,6 +23,26 @@ struct WorkoutView: View {
           .accessibilityAddTraits(.isHeader)
 
         SetupSaveNotice(store: store)
+
+        if !player.earnedLevels.isEmpty {
+          WorkoutResultPanel(title: "Workout logged") {
+            ForEach(player.earnedLevels) { gain in
+              let load = gain.exercise.basis.label(weight: gain.weight, locale: locale)
+              Label(
+                "\(gain.exerciseName) · Level \(gain.level) · \(load)", systemImage: "star.fill"
+              )
+              .font(.headline)
+            }
+            Button("Dismiss", action: player.dismissEarnedLevels)
+              .frame(minHeight: 44)
+          }
+        }
+
+        if player.reviewDeferred {
+          Button("Resume workout review", systemImage: "list.clipboard", action: player.showReview)
+            .buttonStyle(.bordered)
+            .frame(minHeight: 44)
+        }
 
         VStack(spacing: 8) {
           ForEach(orderedGroups) { group in
@@ -56,6 +78,9 @@ struct WorkoutView: View {
       .navigationTitle("Workout")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
+        ToolbarItem(placement: .topBarLeading) {
+          Button("History", systemImage: "clock.arrow.circlepath") { sheet = .history }
+        }
         ToolbarItem(placement: .topBarTrailing) {
           Menu {
             Button("Settings", systemImage: "gearshape") { sheet = .settings }
@@ -75,6 +100,7 @@ struct WorkoutView: View {
       switch item {
       case .equipment: EquipmentTodayView(store: store)
       case .settings: EquipmentSettingsView()
+      case .history: WorkoutHistoryView(store: store)
       }
     }
     .confirmationDialog(
@@ -149,7 +175,7 @@ struct WorkoutView: View {
   }
 
   private enum WorkoutSheet: String, Identifiable {
-    case equipment, settings
+    case equipment, settings, history
 
     var id: Self { self }
   }
@@ -167,6 +193,7 @@ struct WorkoutSetupPage<Content: View, Bottom: View>: View {
         .frame(maxWidth: .infinity)
     }
     .background(WorkoutStyle.background.ignoresSafeArea())
+    .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom) {
       bottom()
         .frame(maxWidth: 512)

@@ -68,6 +68,7 @@ struct EquipmentTodayView: View {
 }
 
 private struct StudyPresetView: View {
+  @Environment(WorkoutBackup.self) private var backup
   @Environment(\.dismiss) private var dismiss
   @State private var equipment: Set<Equipment>
 
@@ -104,6 +105,7 @@ private struct StudyPresetView: View {
       ToolbarItem(placement: .confirmationAction) {
         Button("Save") {
           store.update { $0.saveStudyPreset(equipment) }
+          if !store.showsSaveError { backup.requestUpload() }
           dismiss()
         }
       }
