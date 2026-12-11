@@ -61,7 +61,8 @@ struct WorkoutLiveView: View {
   private func playbackPage<Content: View>(
     fill: Double = 0, color: Color = .clear, @ViewBuilder content: () -> Content
   ) -> some View {
-    GeometryReader { viewport in
+    let page = content()
+    return GeometryReader { viewport in
       ZStack(alignment: .bottom) {
         if !reduceMotion {
           color.opacity(0.58)
@@ -70,7 +71,7 @@ struct WorkoutLiveView: View {
             .allowsHitTesting(false)
         }
         ScrollView {
-          content()
+          page
             .frame(maxWidth: 520)
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
