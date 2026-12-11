@@ -60,17 +60,21 @@ npm ci
 npm run dev
 ```
 
-The [local health endpoint](http://127.0.0.1:3000/health/live) returns `{"status":"ok"}`. For a different host or port, copy `api/.env.example` to `api/.env`, edit it, and restart the API. The liveness route runs independently of the app and Neon. The API uses Node’s built-in TypeScript support. [Node.js TypeScript documentation](https://nodejs.org/docs/latest-v22.x/api/typescript.html)
+The local health endpoint at `http://127.0.0.1:3000/health/live` returns `{"status":"ok"}`. To run the compiled API, use `npm run build` and `npm start` from the repository root. Development runs TypeScript directly with Node. [Node.js TypeScript documentation](https://nodejs.org/docs/latest-v22.x/api/typescript.html)
+
+API commands load the root `.env.local` and `.env` files that Neon CLI uses, then apply overrides from the optional `api/.env`. Values set in the process environment take precedence. Copy `api/.env.example` to `api/.env` to override the host or port. For backup, keep the Postgres URLs and Object Storage credentials on the same Neon branch.
 
 ## Set up backup on Render and Neon
 
-1. Create a Neon project and a disposable branch for the first walkthrough. In **Connect**, select that branch and copy both connection strings. Use the pooled URL for the service and the direct URL for migrations. Keep TLS enabled. The example uses `sslmode=verify-full`. [Neon connection guide](https://neon.com/docs/get-started/connect-neon) · [Neon pooling guide](https://neon.com/docs/connect/connection-pooling)
-2. Copy `api/.env.example` to the ignored `api/.env` file and enter the direct URL as `MIGRATION_DATABASE_URL`. From the repository root, run `npm ci` and `npm run migrate --workspace api`. The migration command records which numbered SQL files ran on the selected branch.
-3. In Render, create a **Node Web Service** connected to this repository. Set the build command to `npm ci --omit=dev`, the start command to `npm run start --workspace api`, and the health check path to `/health/live`. Use the Node version in `.nvmrc`. The server binds to `0.0.0.0` on Render and uses its supplied `PORT`. [Render web services](https://render.com/docs/web-services)
-4. In the service’s environment settings, set `DATABASE_URL` to the pooled URL and `BACKUP_TOKEN` to a random token. You can generate one with `openssl rand -hex 32`. Use a separate Render service URL for the disposable Neon branch so its backup status stays independent of your regular service. [Render environment variables](https://render.com/docs/configure-environment-variables)
+1. Use a separate checkout and a disposable Neon branch for the first walkthrough. Run `npm ci`, link the checkout with `npx neon@latest link --project-id red-sea-00149504 --branch <disposable-branch>`, then run `npx neon@latest deploy`. This applies `neon.ts`, including the private `uploads` bucket, and pulls credentials into the ignored root `.env.local` or `.env`. [Neon CLI deployment](https://neon.com/docs/cli/deploy) · [Neon Object Storage quickstart](https://neon.com/docs/storage/get-started)
+2. From the repository root, run `npm run migrate --workspace api`. This applies and records the numbered SQL migrations using the direct `DATABASE_URL_UNPOOLED`. An existing `MIGRATION_DATABASE_URL` takes precedence. The API uses the pooled `DATABASE_URL` for requests. Keep TLS enabled. [Neon pooling guide](https://neon.com/docs/connect/connection-pooling)
+3. In Render, create a **Node Web Service** connected to the checkout’s Git branch. Use a separate service URL for the disposable Neon branch. Set the build command to `npm ci --include=dev && npm run build`, the start command to `npm start`, and the health check path to `/health/live`. Use the Node version in `.nvmrc`. The server binds to `0.0.0.0` on Render and uses its supplied `PORT`. [Render web services](https://render.com/docs/web-services)
+4. In Render’s environment settings, set `DATABASE_URL`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY` with the values pulled for that branch. Set `BACKUP_TOKEN` to a random token generated with `openssl rand -hex 32`. [Render environment variables](https://render.com/docs/configure-environment-variables)
 5. Open **Settings → Backup** on the iPhone and save the service’s HTTPS address and the same token. A phone with existing logged workouts starts backing them up. An empty phone offers **Restore saved workouts** or **Start backup on this iPhone**. Turn on **Restore equipment settings** before restoring if you also want the saved room presets and dial limits.
 
 Each workout saves locally before upload. History shows **Waiting to upload** or **Backed up**. After reconnecting, bring the app to the foreground or tap **Sync now**. Repeat uploads use the same workout ID and revision. Restore imports submitted workouts and rebuilds exercise progress from them. Unfinished workouts and review drafts stay on the training phone.
+
+Open a **Backed up** workout in History and tap **Export workout JSON**. The API copies that revision from Postgres to the branch’s private `uploads` bucket and downloads it for you to save in Files. Each workout revision has its own object under `workout-exports/`. Exporting the same revision again uses the same object name.
 
 ## Source checks
 
@@ -82,4 +86,4 @@ npm run lint
 npm run typecheck
 ```
 
-The source commands cover the Swift app directory and the authored API files. The formatter also covers the listed configuration files, workout catalogs, and README. Swift typechecking uses the simulator SDK and the project’s iOS 17 and Swift 6 settings. The API uses TypeScript’s no-emit check.
+The source commands cover the Swift app directory, the API TypeScript, and `neon.ts`. The formatter also covers the listed configuration files, workout catalogs, and README. Swift typechecking uses the simulator SDK and the project’s iOS 17 and Swift 6 settings. TypeScript source checks use `--noEmit`.

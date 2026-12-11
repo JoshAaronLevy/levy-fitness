@@ -8,7 +8,7 @@ export default defineConfig(
     extends: [js.configs.recommended],
   },
   {
-    files: ["api/src/**/*.ts"],
+    files: ["neon.ts", "api/src/**/*.ts"],
     extends: [js.configs.recommended, tseslint.configs.recommended],
   },
 );

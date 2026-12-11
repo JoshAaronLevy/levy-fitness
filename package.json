@@ -9,13 +9,16 @@
     "api"
   ],
   "scripts": {
+    "build": "npm run build --workspace api",
     "dev": "npm run dev --workspace api",
-    "format": "xcrun swift-format format --in-place --recursive ios/LevyFitness && prettier --write package.json api/package.json api/tsconfig.json eslint.config.mjs README.md shared/exercises.v1.json shared/warmups.v1.json \"api/src/**/*.ts\"",
-    "lint": "xcrun swift-format lint --strict --recursive ios/LevyFitness && eslint --max-warnings 0 eslint.config.mjs \"api/src/**/*.ts\"",
-    "typecheck": "bash scripts/typecheck-swift.sh && tsc --noEmit --project api/tsconfig.json"
+    "start": "npm run start --workspace api",
+    "format": "xcrun swift-format format --in-place --recursive ios/LevyFitness && prettier --write package.json api/package.json api/tsconfig.json eslint.config.mjs neon.ts README.md shared/exercises.v1.json shared/warmups.v1.json \"api/src/**/*.ts\"",
+    "lint": "xcrun swift-format lint --strict --recursive ios/LevyFitness && eslint --max-warnings 0 eslint.config.mjs neon.ts \"api/src/**/*.ts\"",
+    "typecheck": "bash scripts/typecheck-swift.sh && tsc --noEmit --project api/tsconfig.json && tsc --noEmit --strict --module NodeNext --target ES2023 --types node neon.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@neon/config": "1.14.20",
     "eslint": "10.16.0",
     "prettier": "3.10.2",
     "typescript": "5.9.3",

@@ -98,10 +98,19 @@ struct BackupClient {
   func upload(_ workout: BackupWorkout) async throws -> Int {
     let body = try JSONEncoder().encode(
       WorkoutUpload(revision: workout.revision, document: workout.document))
-    let data = try await request("v1/workouts/\(workout.id.uuidString)", body: body)
+    let data = try await request("v1/workouts/\(workout.id.uuidString)", method: "PUT", body: body)
     let acknowledgment = try decode(Acknowledgment.self, data: data)
     guard acknowledgment.revision == workout.revision else { throw BackupError.invalidResponse }
     return acknowledgment.revision
+  }
+
+  func exportWorkout(id: UUID, revision: Int) async throws -> Data {
+    let path = "v1/workouts/\(id.uuidString)/exports/\(revision)"
+    _ = try await request(path, method: "PUT")
+    let data = try await request(path)
+    let workout = try decode(BackupWorkout.self, data: data)
+    guard workout.id == id, workout.revision == revision else { throw BackupError.invalidResponse }
+    return data
   }
 
   func profile() async throws -> BackupProfileRecord? {
@@ -117,14 +126,15 @@ struct BackupClient {
   func uploadProfile(_ profile: BackupProfile, baseRevision: Int) async throws -> Int {
     let body = try JSONEncoder().encode(
       ProfileUpload(baseRevision: baseRevision, document: profile))
-    let data = try await request("v1/profile", body: body)
+    let data = try await request("v1/profile", method: "PUT", body: body)
     let acknowledgment = try decode(Acknowledgment.self, data: data)
     guard acknowledgment.revision > 0 else { throw BackupError.invalidResponse }
     return acknowledgment.revision
   }
 
   private func request(
-    _ path: String, query: [URLQueryItem] = [], body: Data? = nil, missingIsEmpty: Bool = false
+    _ path: String, method: String = "GET", query: [URLQueryItem] = [], body: Data? = nil,
+    missingIsEmpty: Bool = false
   ) async throws -> Data {
     let endpoint = baseURL.appending(path: path)
     guard var components = URLComponents(url: endpoint, resolvingAgainstBaseURL: false) else {
@@ -133,7 +143,7 @@ struct BackupClient {
     if !query.isEmpty { components.queryItems = query }
     guard let url = components.url else { throw BackupError.invalidURL }
     var request = URLRequest(url: url)
-    request.httpMethod = body == nil ? "GET" : "PUT"
+    request.httpMethod = method
     request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     request.setValue("application/json", forHTTPHeaderField: "Accept")
     if let body {

@@ -3,10 +3,24 @@ import express, { Router } from "express";
 import type { ErrorRequestHandler } from "express";
 import type { Pool } from "pg";
 import { z } from "zod";
-import { profileUpload, workoutID, workoutUpload } from "./backupDocuments.ts";
+import {
+  profileUpload,
+  revision,
+  workoutID,
+  workoutUpload,
+} from "./backupDocuments.ts";
 import { inTransaction } from "./database.ts";
+import type { WorkoutExports } from "./workoutExports.ts";
 
 const cursorSchema = z.strictObject({ at: z.iso.datetime(), id: workoutID });
+const exportParams = z.object({
+  id: workoutID,
+  revision: z
+    .string()
+    .regex(/^[1-9]\d{0,9}$/)
+    .transform(Number)
+    .pipe(revision),
+});
 const pageSize = 50;
 type RevisionRow = { revision: number };
 type StoredRow = RevisionRow & { document: unknown };
@@ -31,9 +45,21 @@ function parseCursor(value: unknown) {
   }
 }
 
-export function backupRoutes(pool: Pool, token: string) {
+export function backupRoutes(
+  pool: Pool,
+  token: string,
+  workoutExports?: WorkoutExports,
+) {
   const router = Router();
   const expected = digest(token);
+  const findWorkout = async (id: string) => {
+    const { rows } = await pool.query<StoredRow & { id: string }>(
+      "SELECT id, revision, document FROM workouts WHERE id = $1",
+      [id],
+    );
+    return rows[0];
+  };
+
   router.use((request, response, next) => {
     response.setHeader("Cache-Control", "no-store");
     const supplied = /^Bearer ([^\s,]+)$/i.exec(
@@ -82,15 +108,12 @@ export function backupRoutes(pool: Pool, token: string) {
       response.status(400).json({ error: "invalid_workout_id" });
       return;
     }
-    const { rows } = await pool.query<StoredRow & { id: string }>(
-      "SELECT id, revision, document FROM workouts WHERE id = $1",
-      [id.data],
-    );
-    if (!rows[0]) {
+    const workout = await findWorkout(id.data);
+    if (!workout) {
       response.status(404).json({ error: "workout_not_found" });
       return;
     }
-    response.json(rows[0]);
+    response.json(workout);
   });
 
   router.put("/workouts/:id", async (request, response) => {
@@ -179,6 +202,48 @@ export function backupRoutes(pool: Pool, token: string) {
     }
     response.json({ revision: acknowledged });
   });
+
+  const exportRoute = router.route("/workouts/:id/exports/:revision");
+  if (workoutExports) {
+    exportRoute.put(async (request, response) => {
+      const params = exportParams.safeParse(request.params);
+      if (!params.success) {
+        response.status(400).json({ error: "invalid_export_request" });
+        return;
+      }
+      const workout = await findWorkout(params.data.id);
+      if (!workout) {
+        response.status(404).json({ error: "workout_not_found" });
+        return;
+      }
+      if (workout.revision !== params.data.revision) {
+        response.status(409).json({ error: "workout_revision_conflict" });
+        return;
+      }
+      await workoutExports.save(workout);
+      response.sendStatus(204);
+    });
+
+    exportRoute.get(async (request, response) => {
+      const params = exportParams.safeParse(request.params);
+      if (!params.success) {
+        response.status(400).json({ error: "invalid_export_request" });
+        return;
+      }
+      const file = await workoutExports.read(params.data);
+      if (!file) {
+        response.status(404).json({ error: "workout_export_not_found" });
+        return;
+      }
+      const { id, revision } = params.data;
+      response.attachment(`levy-fitness-${id.toLowerCase()}-r${revision}.json`);
+      response.send(file);
+    });
+  } else {
+    exportRoute.all((_request, response) => {
+      response.status(503).json({ error: "workout_export_unavailable" });
+    });
+  }
 
   return router;
 }

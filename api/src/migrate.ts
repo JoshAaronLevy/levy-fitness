@@ -2,9 +2,13 @@ import { readdir, readFile } from "node:fs/promises";
 import process from "node:process";
 import { inTransaction, openDatabase } from "./database.ts";
 
-const connectionString = process.env.MIGRATION_DATABASE_URL?.trim();
+const connectionString =
+  process.env.MIGRATION_DATABASE_URL?.trim() ||
+  process.env.DATABASE_URL_UNPOOLED?.trim();
 if (!connectionString) {
-  console.error("Set MIGRATION_DATABASE_URL to the direct Neon connection.");
+  console.error(
+    "Set DATABASE_URL_UNPOOLED or MIGRATION_DATABASE_URL to the direct Neon connection.",
+  );
   process.exit(1);
 }
 

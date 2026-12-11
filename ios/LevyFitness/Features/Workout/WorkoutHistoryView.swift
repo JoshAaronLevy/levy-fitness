@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct WorkoutHistoryView: View {
   @Environment(WorkoutBackup.self) private var backup
@@ -120,6 +121,11 @@ private struct WorkoutHistoryDetailView: View {
         WorkoutResultGroups(rows: rows)
       }
       WorkoutTimesView(session: session)
+      if editingRevision == nil, let revision = record.revision, let origin = backup.origin,
+        record.isBackedUp(to: origin)
+      {
+        WorkoutExportButton(id: record.workoutID, revision: revision)
+      }
     } bottom: {
       if editingRevision != nil {
         Button("Save corrections") {
@@ -191,5 +197,78 @@ private struct WorkoutHistoryDetailView: View {
     editingRevision = nil
     edits = [:]
     couldNotSave = false
+  }
+}
+
+private struct WorkoutExportButton: View {
+  @Environment(WorkoutBackup.self) private var backup
+  @State private var isLoading = false
+  @State private var isExporting = false
+  @State private var document: WorkoutExportDocument?
+  @State private var issue: String?
+
+  let id: UUID
+  let revision: Int
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Button(action: prepareExport) {
+        Label("Export workout JSON", systemImage: "square.and.arrow.up")
+          .frame(minHeight: 44)
+      }
+      .disabled(isLoading || isExporting)
+      if isLoading { ProgressView("Preparing export") }
+      if let issue {
+        Label(issue, systemImage: "exclamationmark.circle")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      }
+    }
+    .fileExporter(
+      isPresented: $isExporting, document: document, contentType: .json,
+      defaultFilename: "levy-fitness-\(id.uuidString.lowercased())-r\(revision)"
+    ) { result in
+      if case .failure = result { issue = "Couldn’t save the workout export." }
+    }
+  }
+
+  private func prepareExport() {
+    isLoading = true
+    issue = nil
+    Task {
+      defer { isLoading = false }
+      do {
+        document = WorkoutExportDocument(
+          data: try await backup.exportWorkout(id: id, revision: revision))
+        isExporting = true
+      } catch BackupError.unauthorized {
+        issue = BackupError.unauthorized.localizedDescription
+      } catch BackupError.conflict {
+        issue = "The backed-up revision changed. Check Backup settings before exporting again."
+      } catch {
+        issue =
+          "Couldn’t download the workout export. Try again when your backup service is available."
+      }
+    }
+  }
+}
+
+private struct WorkoutExportDocument: FileDocument {
+  static let readableContentTypes: [UTType] = [.json]
+  let data: Data
+
+  init(data: Data) {
+    self.data = data
+  }
+
+  init(configuration: ReadConfiguration) throws {
+    guard let data = configuration.file.regularFileContents else {
+      throw CocoaError(.fileReadCorruptFile)
+    }
+    self.data = data
+  }
+
+  func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+    FileWrapper(regularFileWithContents: data)
   }
 }

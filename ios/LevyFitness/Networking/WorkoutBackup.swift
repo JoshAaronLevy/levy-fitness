@@ -76,6 +76,10 @@ final class WorkoutBackup {
     return record.isBackedUp(to: origin) ? "Backed up" : "Waiting to upload"
   }
 
+  func exportWorkout(id: UUID, revision: Int) async throws -> Data {
+    try await client().exportWorkout(id: id, revision: revision)
+  }
+
   func syncNow() {
     guard !isBusy, var next = settings else { return }
     do {
