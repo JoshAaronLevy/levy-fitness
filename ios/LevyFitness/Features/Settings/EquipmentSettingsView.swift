@@ -15,39 +15,34 @@ struct EquipmentSettingsView: View {
 
   var body: some View {
     NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 12) {
-          Text("Dumbbell weights")
-            .font(WorkoutStyle.headingFont)
-            .accessibilityAddTraits(.isHeader)
+      WorkoutSetupPage {
+        WorkoutHero(
+          title: "Dumbbell weights",
+          subtitle: "Enter the dial limits for one dumbbell. The dial advances in 5 lb steps.",
+          symbol: "dial.high.fill", color: WorkoutStyle.gold)
 
-          Text("Enter the dial limits for one dumbbell. The dial advances in 5 lb steps.")
-            .foregroundStyle(.secondary)
-            .padding(.bottom, 8)
+        weightRow("Lightest", value: $lightest, accessibilityLabel: "Lightest weight in pounds")
+        weightRow("Heaviest", value: $heaviest, accessibilityLabel: "Heaviest weight in pounds")
 
-          weightRow("Lightest", value: $lightest, accessibilityLabel: "Lightest weight in pounds")
-          weightRow("Heaviest", value: $heaviest, accessibilityLabel: "Heaviest weight in pounds")
-
-          if let validationMessage {
-            Label(validationMessage, systemImage: "exclamationmark.circle")
-              .font(.subheadline)
-              .foregroundStyle(.red)
-          }
-          NavigationLink {
-            BackupSettingsView()
-          } label: {
-            WorkoutRow(title: "Backup") {
-              Image(systemName: "chevron.right").foregroundStyle(.secondary)
-            }
-          }
-          .buttonStyle(.plain)
+        if let validationMessage {
+          Label(validationMessage, systemImage: "exclamationmark.circle")
+            .font(.subheadline)
+            .foregroundStyle(.red)
         }
-        .padding(24)
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
+        NavigationLink {
+          BackupSettingsView()
+        } label: {
+          WorkoutRow(title: "Backup") {
+            Image(systemName: "chevron.right")
+              .foregroundStyle(.secondary)
+              .accessibilityHidden(true)
+          }
+        }
+        .buttonStyle(.plain)
+      } bottom: {
+        Button("Save weights", action: saveWeights)
+          .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.gold, symbol: "checkmark"))
       }
-      .background(WorkoutStyle.background.ignoresSafeArea())
-      .scrollDismissesKeyboard(.interactively)
       .navigationTitle("Settings")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -55,16 +50,8 @@ struct EquipmentSettingsView: View {
           Button("Cancel") { dismiss() }
         }
       }
-      .safeAreaInset(edge: .bottom) {
-        Button("Save weights", action: saveWeights)
-          .buttonStyle(WorkoutActionStyle())
-          .frame(maxWidth: 512)
-          .padding(.horizontal, 24)
-          .padding(.vertical, 12)
-          .frame(maxWidth: .infinity)
-          .background(WorkoutStyle.background)
-      }
     }
+    .tint(WorkoutStyle.link)
     .onAppear {
       lightest = DumbbellRange.display(profiles.first?.lightestDumbbellHundredths, locale: locale)
       heaviest = DumbbellRange.display(profiles.first?.heaviestDumbbellHundredths, locale: locale)

@@ -12,7 +12,10 @@ struct WorkoutResultGroups: View {
 
     ForEach(firstRows) { first in
       let group = groups[first.id.exerciseID, default: []]
-      WorkoutResultPanel(title: LocalizedStringKey(first.set.exerciseName)) {
+      WorkoutPanel(
+        title: LocalizedStringKey(first.set.exerciseName),
+        symbol: first.set.group.workoutSymbol, color: first.set.group.workoutColor
+      ) {
         ForEach(group) { row in
           WorkoutResultItem(row: row, editResult: editResult)
           if row.id != group.last?.id { Divider() }
@@ -44,16 +47,23 @@ private struct WorkoutResultItem: View {
   }
 
   private var summary: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    let actual = row.actual(locale: locale)
+    let color = resultColor(actual)
+
+    return VStack(alignment: .leading, spacing: 6) {
       Text("Set \(row.id.occurrence)")
-        .font(.headline)
+        .font(.subheadline.weight(.bold))
       Text(
         "Planned · \(row.set.counting.repLabel(row.set.reps)) · \(row.set.loadLabel(locale: locale))"
       )
       .font(.subheadline)
       .foregroundStyle(.secondary)
-      Text(actualLabel)
+      Text(actualLabel(actual))
         .font(.subheadline.weight(.semibold).monospacedDigit())
+        .foregroundStyle(color == nil ? Color.primary : WorkoutStyle.plum)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(color ?? WorkoutStyle.background, in: RoundedRectangle(cornerRadius: 9))
       if row.paced?.endedEarly == true {
         Text("Timer ended early")
           .font(.caption)
@@ -67,10 +77,20 @@ private struct WorkoutResultItem: View {
     .foregroundStyle(.primary)
     .frame(maxWidth: .infinity, alignment: .leading)
     .multilineTextAlignment(.leading)
+    .padding(.vertical, 3)
   }
 
-  private var actualLabel: String {
-    switch row.actual(locale: locale) {
+  private func resultColor(_ actual: WorkoutSetActual?) -> Color? {
+    switch actual {
+    case .performed: WorkoutStyle.mint
+    case .skipped: WorkoutStyle.gold
+    case .unreached: nil
+    case nil: WorkoutStyle.peach
+    }
+  }
+
+  private func actualLabel(_ actual: WorkoutSetActual?) -> String {
+    switch actual {
     case .performed(let result):
       let reps =
         result.rightReps.map { "Left \(result.reps) · Right \($0)" }

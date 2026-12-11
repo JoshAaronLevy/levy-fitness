@@ -15,14 +15,10 @@ struct ExerciseSelectionView: View {
     let ready = !allocation.isEmpty && allocation.allSatisfy { !$0.isEmpty }
 
     WorkoutSetupPage {
-      VStack(alignment: .leading, spacing: 4) {
-        Text("Exercises")
-          .font(WorkoutStyle.headingFont)
-          .accessibilityAddTraits(.isHeader)
-        Text("Working sets: \(count)")
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(.secondary)
-      }
+      WorkoutHero(
+        title: "Build your lineup",
+        subtitle: count == 1 ? "1 working set" : "\(count) working sets",
+        symbol: "list.bullet", color: WorkoutStyle.mint)
 
       SetupSaveNotice(store: store)
 
@@ -34,9 +30,11 @@ struct ExerciseSelectionView: View {
         if store.showsSaveError { store.save() }
         if !store.showsSaveError { showsWeights = true }
       }
-      .buttonStyle(WorkoutActionStyle())
+      .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.mint, symbol: "arrow.right"))
       .disabled(!ready)
     }
+    .navigationTitle("Exercises")
+    .navigationBarTitleDisplayMode(.inline)
     .navigationDestination(isPresented: $showsWeights) {
       WorkoutWeightsView(store: store)
     }
@@ -47,10 +45,18 @@ struct ExerciseSelectionView: View {
     let allocation = draft.allocations(for: group, in: store.catalog)
     let setCount = allocation.reduce(0) { $0 + $1.setCount }
 
-    return VStack(alignment: .leading, spacing: 8) {
-      Text("\(group.name) · \(setCount) sets")
-        .font(.title3.weight(.semibold))
-        .accessibilityAddTraits(.isHeader)
+    return VStack(alignment: .leading, spacing: 10) {
+      HStack(spacing: 10) {
+        WorkoutSymbol(name: group.workoutSymbol, color: group.workoutColor)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(group.name)
+            .font(.title3.weight(.bold))
+            .accessibilityAddTraits(.isHeader)
+          Text(setCount == 1 ? "1 set" : "\(setCount) sets")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        }
+      }
 
       if options.isEmpty {
         Text("Enable your adjustable dumbbells to include \(group.name.lowercased()).")
@@ -61,6 +67,7 @@ struct ExerciseSelectionView: View {
         removeGroupButton(group)
       } else {
         ForEach(options) { exercise in
+          Divider()
           exerciseRow(exercise, allocation: allocation.first { $0.id == exercise.id })
         }
 
@@ -86,6 +93,10 @@ struct ExerciseSelectionView: View {
             .accessibilityLabel("Extra set")
             .frame(minHeight: 44)
           }
+          .padding(.horizontal, 12)
+          .padding(.top, 8)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(WorkoutStyle.background, in: RoundedRectangle(cornerRadius: 12))
         }
 
         if allocation.isEmpty {
@@ -98,7 +109,7 @@ struct ExerciseSelectionView: View {
     }
     .padding(16)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(WorkoutStyle.surface, in: RoundedRectangle(cornerRadius: 18))
+    .workoutCard()
   }
 
   private func exerciseRow(_ exercise: Exercise, allocation: WorkoutDraft.Allocation?) -> some View

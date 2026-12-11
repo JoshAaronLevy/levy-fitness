@@ -12,27 +12,25 @@ struct WorkoutReviewView: View {
     let actuals = WorkoutResultRow.resolve(rows, locale: locale)
 
     WorkoutSetupPage {
-      VStack(alignment: .leading, spacing: 8) {
-        Text("Workout review")
-          .font(WorkoutStyle.headingFont)
-          .accessibilityAddTraits(.isHeader)
-        Text(
-          "\(session.pacedSets.count) of \(rows.count) sets reached · \(WorkoutTimeText.elapsed(session.elapsedMilliseconds)) elapsed"
-        )
-        .font(.headline.monospacedDigit())
-        if session.endedEarly {
-          Text("Ended early").foregroundStyle(.secondary)
-        }
-        if !session.pacedSets.isEmpty {
-          Text("Expand any set to correct its weight or reps.")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-        }
-        Button("Close review", action: player.deferReview)
-          .buttonStyle(.bordered)
-          .frame(minHeight: 44)
-          .disabled(player.saveFailure == .checkpoint)
+      WorkoutHero(
+        title: session.endedEarly ? "Workout review" : "That’s a wrap!",
+        subtitle: session.endedEarly
+          ? "Ended early. Review the sets you reached." : "Review your sets before logging.",
+        symbol: session.endedEarly ? "list.clipboard" : "flag.checkered", color: WorkoutStyle.peach)
+
+      WorkoutMetrics {
+        WorkoutMetric(
+          value: "\(session.pacedSets.count) of \(rows.count)", title: "Sets reached",
+          symbol: "square.stack", color: WorkoutStyle.mint)
+        WorkoutMetric(
+          value: WorkoutTimeText.elapsed(session.elapsedMilliseconds), title: "Elapsed time",
+          symbol: "clock", color: WorkoutStyle.lilac)
       }
+
+      Button("Close review", systemImage: "xmark", action: player.deferReview)
+        .buttonStyle(.bordered)
+        .frame(minHeight: 44)
+        .disabled(player.saveFailure == .checkpoint)
 
       SetupSaveNotice(store: store)
       if player.saveFailure != nil {
@@ -48,18 +46,27 @@ struct WorkoutReviewView: View {
         .font(.subheadline)
       }
 
+      if !session.pacedSets.isEmpty {
+        Text("Expand a set to edit its weight or reps.")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      }
       WorkoutResultGroups(rows: rows, editResult: edit)
         .disabled(player.saveFailure == .checkpoint)
       WorkoutTimesView(session: session)
     } bottom: {
       if player.saveFailure == .checkpoint {
         Button("Retry save", action: player.retrySave)
-          .buttonStyle(WorkoutActionStyle())
+          .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.peach, symbol: "arrow.clockwise"))
       } else {
         Button(player.saveFailure == .log ? "Retry save" : "Log workout") {
           if let actuals { player.logWorkout(actuals: actuals) }
         }
-        .buttonStyle(WorkoutActionStyle())
+        .buttonStyle(
+          WorkoutActionStyle(
+            accent: WorkoutStyle.peach,
+            symbol: player.saveFailure == .log ? "arrow.clockwise" : "checkmark")
+        )
         .disabled(actuals == nil)
       }
     }
@@ -77,16 +84,56 @@ struct WorkoutReviewView: View {
 struct WorkoutTimesView: View {
   let session: WorkoutSession
 
+  private struct PhaseTime: Identifiable {
+    let id: String
+    let milliseconds: Int
+    let color: Color
+  }
+
   var body: some View {
     let manual = session.pauses.filter { $0.reason == .manual }
     let interruptions = session.pauses.filter { $0.reason != .manual }
+    let times = [
+      PhaseTime(id: "Warm-up", milliseconds: session.warmUpElapsed, color: WorkoutStyle.peach),
+      PhaseTime(id: "Working sets", milliseconds: session.workElapsed, color: WorkoutStyle.lilac),
+      PhaseTime(id: "Rest", milliseconds: session.restElapsed, color: WorkoutStyle.mint),
+      PhaseTime(
+        id: "Manual pauses (\(manual.count))", milliseconds: duration(of: manual),
+        color: WorkoutStyle.gold),
+      PhaseTime(
+        id: "Interruptions (\(interruptions.count))", milliseconds: duration(of: interruptions),
+        color: WorkoutStyle.link),
+    ]
 
-    WorkoutResultPanel(title: "Time") {
-      timeRow("Warm-up", milliseconds: session.warmUpElapsed)
-      timeRow("Working sets", milliseconds: session.workElapsed)
-      timeRow("Rest", milliseconds: session.restElapsed)
-      timeRow("Manual pauses (\(manual.count))", milliseconds: duration(of: manual))
-      timeRow("Interruptions (\(interruptions.count))", milliseconds: duration(of: interruptions))
+    WorkoutPanel(title: "Time breakdown", symbol: "clock", color: WorkoutStyle.gold) {
+      let total = times.reduce(0.0) { $0 + Double($1.milliseconds) }
+      if total > 0 {
+        GeometryReader { geometry in
+          HStack(spacing: 0) {
+            ForEach(times) { phase in
+              phase.color.frame(width: geometry.size.width * Double(phase.milliseconds) / total)
+            }
+          }
+        }
+        .frame(height: 12)
+        .clipShape(Capsule())
+        .accessibilityHidden(true)
+      }
+      ForEach(times) { phase in
+        LabeledContent {
+          Text(WorkoutTimeText.elapsed(phase.milliseconds)).monospacedDigit()
+        } label: {
+          HStack(spacing: 8) {
+            Circle()
+              .fill(phase.color)
+              .overlay { Circle().strokeBorder(WorkoutStyle.plum.opacity(0.25), lineWidth: 1) }
+              .frame(width: 10, height: 10)
+              .accessibilityHidden(true)
+            Text(phase.id)
+          }
+        }
+        .font(.subheadline)
+      }
       if !session.pauses.isEmpty {
         DisclosureGroup("Pause details") {
           VStack(alignment: .leading, spacing: 10) {
@@ -135,22 +182,5 @@ struct WorkoutTimesView: View {
     guard session.plan.order.indices.contains(index) else { return nil }
     let id = session.plan.order[index]
     return session.plan.structuredSets.first { $0.id == id }
-  }
-}
-
-struct WorkoutResultPanel<Content: View>: View {
-  let title: LocalizedStringKey
-  @ViewBuilder let content: () -> Content
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text(title)
-        .font(.title3.weight(.semibold))
-        .accessibilityAddTraits(.isHeader)
-      content()
-    }
-    .padding(16)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(WorkoutStyle.surface, in: RoundedRectangle(cornerRadius: 18))
   }
 }

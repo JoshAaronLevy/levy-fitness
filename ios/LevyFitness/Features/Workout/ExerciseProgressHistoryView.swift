@@ -15,31 +15,40 @@ struct ExerciseProgressHistoryView: View {
       return $0.name < $1.name
     }
 
-    Group {
+    WorkoutPage {
+      WorkoutHero(
+        title: "Exercise progress", symbol: "chart.line.uptrend.xyaxis", color: WorkoutStyle.mint)
+
       if exercises.isEmpty {
-        ContentUnavailableView(
-          "No exercise progress yet", systemImage: "chart.line.uptrend.xyaxis",
-          description: Text("Log your first workout to establish your baseline."))
+        WorkoutPanel(
+          title: "No exercise progress yet", symbol: "dumbbell.fill", color: WorkoutStyle.lilac
+        ) {
+          Text("Log your first workout to establish your baseline.")
+            .foregroundStyle(.secondary)
+        }
       } else {
-        List(exercises, id: \.key) { progress in
-          NavigationLink {
-            ExerciseProgressDetailView(progress: progress, calendar: calendar)
-          } label: {
-            VStack(alignment: .leading, spacing: 4) {
-              Text(progress.name).font(.headline)
-              if let level = progress.level, let period = progress.period {
-                let load = progress.key.basis.label(weight: period.weight, locale: locale)
-                Text("Level \(level) · \(load)")
-                  .font(.subheadline)
-                  .foregroundStyle(.secondary)
+        LazyVStack(spacing: 10) {
+          ForEach(exercises, id: \.key) { progress in
+            NavigationLink {
+              ExerciseProgressDetailView(progress: progress, calendar: calendar)
+            } label: {
+              WorkoutLinkCard(symbol: "star.fill", color: WorkoutStyle.gold) {
+                Text(progress.name).font(.headline)
+                if let level = progress.level, let period = progress.period {
+                  let load = progress.key.basis.label(weight: period.weight, locale: locale)
+                  Text("Level \(level) · \(load)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                }
               }
             }
-            .padding(.vertical, 4)
+            .buttonStyle(.plain)
           }
         }
       }
     }
     .navigationTitle("Exercise progress")
+    .navigationBarTitleDisplayMode(.inline)
   }
 }
 
@@ -49,12 +58,24 @@ private struct ExerciseProgressDetailView: View {
   let calendar: Calendar
 
   var body: some View {
-    List {
-      Section {
-        if let level = progress.level { LabeledContent("Level", value: String(level)) }
+    WorkoutPage {
+      WorkoutHero(
+        title: LocalizedStringKey(progress.name), symbol: "star.fill", color: WorkoutStyle.gold)
+
+      WorkoutMetrics {
+        if let level = progress.level {
+          WorkoutMetric(
+            value: String(level), title: "Level", symbol: "star.fill", color: WorkoutStyle.lilac)
+        }
         if let period = progress.period {
-          LabeledContent(
-            "Last load", value: progress.key.basis.label(weight: period.weight, locale: locale))
+          WorkoutMetric(
+            value: progress.key.basis.label(weight: period.weight, locale: locale),
+            title: "Last load", symbol: "dumbbell.fill", color: WorkoutStyle.mint)
+        }
+      }
+
+      WorkoutPanel(title: "Milestones", symbol: "flag.fill", color: WorkoutStyle.peach) {
+        if let period = progress.period {
           LabeledContent(
             "Time at this load",
             value: ProgressionLabels.timeAtLoad(since: period.since, now: .now, calendar: calendar))
@@ -69,9 +90,12 @@ private struct ExerciseProgressDetailView: View {
         }
       }
 
-      Section("Logged sets") {
+      Text("Logged sets")
+        .font(.title3.weight(.bold))
+        .accessibilityAddTraits(.isHeader)
+      LazyVStack(alignment: .leading, spacing: 10) {
         ForEach(progress.attempts.reversed()) { attempt in
-          VStack(alignment: .leading, spacing: 6) {
+          VStack(alignment: .leading, spacing: 8) {
             Text(day(attempt.date)).font(.headline)
             ForEach(attempt.sets) { result in
               let actual = ProgressionLabels.result(
@@ -80,7 +104,9 @@ private struct ExerciseProgressDetailView: View {
                 .font(.subheadline)
             }
           }
-          .padding(.vertical, 4)
+          .padding(16)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .workoutCard()
         }
       }
     }

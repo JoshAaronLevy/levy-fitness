@@ -23,7 +23,9 @@ struct WorkoutCheckInsView: View {
 
   var body: some View {
     if !offers.isEmpty {
-      WorkoutResultPanel(title: "Progression check-ins") {
+      WorkoutPanel(
+        title: "Progression check-ins", symbol: "arrow.up.right", color: WorkoutStyle.lilac
+      ) {
         ForEach(offers) { offer in
           checkIn(offer)
           if offer.id != offers.last?.id { Divider() }

@@ -2,6 +2,8 @@ import SwiftUI
 
 struct WorkoutView: View {
   @Environment(WorkoutPlayer.self) private var player
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var textSize
   @Environment(\.locale) private var locale
   let store: WorkoutSetupStore
 
@@ -18,20 +20,18 @@ struct WorkoutView: View {
   var body: some View {
     NavigationStack {
       WorkoutSetupPage {
-        Text("Choose muscle groups")
-          .font(WorkoutStyle.headingFont)
-          .accessibilityAddTraits(.isHeader)
-
         SetupSaveNotice(store: store)
 
         if !player.earnedLevels.isEmpty {
-          WorkoutResultPanel(title: "Workout logged") {
+          WorkoutPanel(title: "Level up!", symbol: "star.fill", color: WorkoutStyle.gold) {
             ForEach(player.earnedLevels) { gain in
               let load = gain.exercise.basis.label(weight: gain.weight, locale: locale)
-              Label(
-                "\(gain.exerciseName) · Level \(gain.level) · \(load)", systemImage: "star.fill"
-              )
-              .font(.headline)
+              LabeledContent(gain.exerciseName) {
+                VStack(alignment: .leading, spacing: 3) {
+                  Text("Level \(gain.level)").font(.headline)
+                  Text(load).font(.subheadline).foregroundStyle(.secondary)
+                }
+              }
             }
             Button("Dismiss", action: player.dismissEarnedLevels)
               .frame(minHeight: 44)
@@ -40,39 +40,30 @@ struct WorkoutView: View {
 
         if player.reviewDeferred {
           Button("Resume workout review", systemImage: "list.clipboard", action: player.showReview)
-            .buttonStyle(.bordered)
-            .frame(minHeight: 44)
+            .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.peach))
         }
 
-        VStack(spacing: 8) {
+        WorkoutHero(
+          title: "Choose muscle groups",
+          subtitle: "\(draft.groups.count) of \(MuscleGroup.allCases.count) selected",
+          symbol: "dumbbell.fill", color: WorkoutStyle.lilac)
+
+        LazyVGrid(
+          columns: Array(
+            repeating: GridItem(.flexible(), spacing: 12),
+            count: textSize >= .xxLarge ? 1 : 2),
+          spacing: 12
+        ) {
           ForEach(orderedGroups) { group in
-            groupRow(group)
+            groupTile(group)
           }
         }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: draft.groups)
 
-        Button {
-          sheet = .equipment
-        } label: {
-          WorkoutRow(title: "Equipment today") {
-            VStack(alignment: .leading, spacing: 2) {
-              Text(draft.room.name)
-                .font(.subheadline.weight(.semibold))
-              Text("\(draft.equipment.count) of \(store.setup.ownedEquipment.count) available")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
-
-            Image(systemName: "chevron.right")
-              .font(.caption.weight(.semibold))
-              .foregroundStyle(.secondary)
-              .accessibilityHidden(true)
-          }
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        equipmentButton
       } bottom: {
         Button("Prepare exercises") { showsExercises = true }
-          .buttonStyle(WorkoutActionStyle())
+          .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.lilac, symbol: "arrow.right"))
           .disabled(draft.groups.isEmpty)
       }
       .navigationTitle("Workout")
@@ -96,6 +87,7 @@ struct WorkoutView: View {
         ExerciseSelectionView(store: store) { sheet = .equipment }
       }
     }
+    .tint(WorkoutStyle.link)
     .sheet(item: $sheet) { item in
       switch item {
       case .equipment: EquipmentTodayView(store: store)
@@ -115,39 +107,62 @@ struct WorkoutView: View {
     }
   }
 
-  private func groupRow(_ group: MuscleGroup) -> some View {
-    let order = draft.groups.firstIndex(of: group)
+  private var equipmentButton: some View {
+    Button {
+      sheet = .equipment
+    } label: {
+      WorkoutLinkCard(symbol: "dumbbell.fill", color: WorkoutStyle.mint) {
+        Text("Equipment today").font(.headline)
+        Text(
+          "\(draft.room.name) · \(draft.equipment.count) of \(store.setup.ownedEquipment.count) available"
+        )
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+      }
+    }
+    .buttonStyle(.plain)
+  }
 
-    return HStack(spacing: 4) {
+  private func groupTile(_ group: MuscleGroup) -> some View {
+    let order = draft.groups.firstIndex(of: group)
+    let reorders = order != nil && draft.groups.count > 1
+
+    return ZStack(alignment: .bottomTrailing) {
       Button {
         store.update { $0.draft.toggleGroup(group) }
       } label: {
-        HStack(spacing: 12) {
-          Text(group.name)
-            .font(.headline)
-          Spacer()
-          if let order {
-            Image(systemName: "checkmark.circle.fill")
-              .accessibilityHidden(true)
-            Text("\(order + 1)")
-              .font(.subheadline.monospacedDigit().weight(.semibold))
-              .accessibilityHidden(true)
-          } else {
-            Image(systemName: "circle")
-              .foregroundStyle(.secondary)
-              .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 8) {
+          HStack {
+            WorkoutSymbol(
+              name: group.workoutSymbol,
+              color: order == nil ? group.workoutColor : WorkoutStyle.paper)
+            Spacer(minLength: 4)
+            if let order {
+              Text("\(order + 1)")
+                .font(.subheadline.weight(.bold).monospacedDigit())
+                .padding(6)
+                .background(WorkoutStyle.paper, in: Circle())
+                .accessibilityHidden(true)
+            } else {
+              Image(systemName: "plus.circle")
+                .font(.body.weight(.medium))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            }
           }
+          Text(group.name)
+            .font(.body.weight(.bold))
+            .padding(.trailing, reorders ? 32 : 0)
         }
-        .padding(.leading, 16)
-        .padding(.trailing, order == nil || draft.groups.count < 2 ? 16 : 4)
-        .frame(minHeight: 54)
+        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: 93, alignment: .leading)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityAddTraits(order == nil ? [] : .isSelected)
       .accessibilityValue(order.map { "Group \($0 + 1)" } ?? "")
 
-      if let order, draft.groups.count > 1 {
+      if let order, reorders {
         Menu {
           if order > 0 {
             Button("Move earlier", systemImage: "arrow.up") {
@@ -161,17 +176,24 @@ struct WorkoutView: View {
           }
         } label: {
           Image(systemName: "arrow.up.arrow.down")
-            .font(.subheadline.weight(.semibold))
+            .font(.subheadline.weight(.bold))
             .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
         }
         .accessibilityLabel("Reorder \(group.name)")
       }
     }
-    .foregroundStyle(order == nil ? Color.primary : WorkoutStyle.ink)
-    .tint(order == nil ? Color.accentColor : WorkoutStyle.ink)
+    .foregroundStyle(order == nil ? Color.primary : WorkoutStyle.plum)
+    .tint(order == nil ? WorkoutStyle.link : WorkoutStyle.plum)
     .background(
-      order == nil ? WorkoutStyle.surface : WorkoutStyle.mint,
-      in: RoundedRectangle(cornerRadius: 16))
+      order == nil ? WorkoutStyle.surface : group.workoutColor,
+      in: RoundedRectangle(cornerRadius: 20)
+    )
+    .overlay {
+      RoundedRectangle(cornerRadius: 20)
+        .strokeBorder(order == nil ? WorkoutStyle.outline : WorkoutStyle.plum, lineWidth: 1)
+        .allowsHitTesting(false)
+    }
   }
 
   private enum WorkoutSheet: String, Identifiable {
@@ -181,27 +203,39 @@ struct WorkoutView: View {
   }
 }
 
-struct WorkoutSetupPage<Content: View, Bottom: View>: View {
+struct WorkoutPage<Content: View>: View {
   @ViewBuilder let content: () -> Content
-  @ViewBuilder let bottom: () -> Bottom
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 18, content: content)
-        .padding(24)
+        .padding(.horizontal, 20)
+        .padding(.top, 16)
+        .padding(.bottom, 24)
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
     }
     .background(WorkoutStyle.background.ignoresSafeArea())
     .scrollDismissesKeyboard(.interactively)
-    .safeAreaInset(edge: .bottom) {
-      bottom()
-        .frame(maxWidth: 512)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity)
-        .background(WorkoutStyle.background)
-    }
+    .tint(WorkoutStyle.link)
+  }
+}
+
+struct WorkoutSetupPage<Content: View, Bottom: View>: View {
+  @ViewBuilder let content: () -> Content
+  @ViewBuilder let bottom: () -> Bottom
+
+  var body: some View {
+    WorkoutPage(content: content)
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        bottom()
+          .frame(maxWidth: 520)
+          .padding(.horizontal, 20)
+          .padding(.vertical, 12)
+          .frame(maxWidth: .infinity)
+          .background(WorkoutStyle.background)
+      }
+      .tint(WorkoutStyle.link)
   }
 }
 

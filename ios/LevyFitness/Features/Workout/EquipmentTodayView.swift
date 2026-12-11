@@ -6,12 +6,12 @@ struct EquipmentTodayView: View {
 
   var body: some View {
     NavigationStack {
-      Form {
-        if store.showsSaveError {
-          SetupSaveNotice(store: store)
-        }
+      WorkoutPage {
+        WorkoutHero(
+          title: "Equipment today", symbol: "shippingbox.fill", color: WorkoutStyle.mint)
+        SetupSaveNotice(store: store)
 
-        Section {
+        WorkoutPanel(title: "Room", symbol: "house.fill", color: WorkoutStyle.lilac) {
           Picker(
             "Room",
             selection: Binding(
@@ -23,13 +23,25 @@ struct EquipmentTodayView: View {
               Text(room.name).tag(room)
             }
           }
-
-          NavigationLink("Edit Study preset") {
+          .pickerStyle(.menu)
+          .frame(minHeight: 44)
+          Divider()
+          NavigationLink {
             StudyPresetView(store: store)
+          } label: {
+            HStack {
+              Text("Edit Study preset")
+              Spacer()
+              Image(systemName: "chevron.right").accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
           }
         }
 
-        Section {
+        WorkoutPanel(
+          title: "Available for this workout", symbol: "dumbbell.fill", color: WorkoutStyle.gold
+        ) {
           ForEach(Equipment.allCases.filter { store.setup.ownedEquipment.contains($0) }) { item in
             Toggle(
               item.name,
@@ -44,16 +56,16 @@ struct EquipmentTodayView: View {
                     }
                   }
                 }
-              ))
+              )
+            )
+            .frame(minHeight: 44)
           }
 
           if store.setup.draft.equipment != store.setup.preset(for: store.setup.draft.room) {
+            Divider()
             Button("Reset to room preset") { store.update { $0.restorePreset() } }
+              .frame(minHeight: 44)
           }
-        } header: {
-          Text("Available for this workout")
-        } footer: {
-          Text("These switches apply to this workout.")
         }
       }
       .navigationTitle("Equipment today")
@@ -64,6 +76,7 @@ struct EquipmentTodayView: View {
         }
       }
     }
+    .tint(WorkoutStyle.link)
   }
 }
 
@@ -80,8 +93,11 @@ private struct StudyPresetView: View {
   }
 
   var body: some View {
-    Form {
-      Section {
+    WorkoutSetupPage {
+      WorkoutHero(
+        title: "Study preset", subtitle: "New Study workouts start with this equipment.",
+        symbol: "house.fill", color: WorkoutStyle.lilac)
+      WorkoutPanel(title: "Equipment", symbol: "dumbbell.fill", color: WorkoutStyle.mint) {
         ForEach(Equipment.allCases.filter { store.setup.ownedEquipment.contains($0) }) { item in
           Toggle(
             item.name,
@@ -94,21 +110,20 @@ private struct StudyPresetView: View {
                   equipment.remove(item)
                 }
               }
-            ))
+            )
+          )
+          .frame(minHeight: 44)
         }
-      } footer: {
-        Text("New Study workouts start with this equipment.")
       }
+    } bottom: {
+      Button("Save preset") {
+        store.update { $0.saveStudyPreset(equipment) }
+        if !store.showsSaveError { backup.requestUpload() }
+        dismiss()
+      }
+      .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.lilac, symbol: "checkmark"))
     }
     .navigationTitle("Study preset")
-    .toolbar {
-      ToolbarItem(placement: .confirmationAction) {
-        Button("Save") {
-          store.update { $0.saveStudyPreset(equipment) }
-          if !store.showsSaveError { backup.requestUpload() }
-          dismiss()
-        }
-      }
-    }
+    .navigationBarTitleDisplayMode(.inline)
   }
 }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WorkoutPreviewView: View {
   @Environment(WorkoutPlayer.self) private var player
+  @Environment(\.dynamicTypeSize) private var textSize
   @Environment(\.locale) private var locale
   @State private var showsOrder = false
 
@@ -12,9 +13,7 @@ struct WorkoutPreviewView: View {
       let queue = plan.previewSets
       let duration = WorkoutTimeText.countdown(plan.estimatedMilliseconds)
       WorkoutSetupPage {
-        Text("Workout preview")
-          .font(WorkoutStyle.headingFont)
-          .accessibilityAddTraits(.isHeader)
+        WorkoutHero(title: "The game plan", symbol: "play.fill", color: WorkoutStyle.peach)
 
         SetupSaveNotice(store: store)
         if player.saveFailure == .start {
@@ -23,23 +22,21 @@ struct WorkoutPreviewView: View {
         }
         modePicker(plan)
 
-        Text("\(queue.count) working sets · Est. \(duration)")
-          .font(.subheadline.weight(.semibold))
-          .monospacedDigit()
-          .accessibilityLabel(
-            "\(queue.count) working sets. Estimated duration \(duration)."
-          )
+        WorkoutMetrics {
+          WorkoutMetric(
+            value: String(queue.count), title: "Working sets", symbol: "square.stack",
+            color: WorkoutStyle.lilac)
+          WorkoutMetric(
+            value: duration, title: "Estimated time", symbol: "clock", color: WorkoutStyle.gold)
+        }
 
         if let first = queue.first {
-          VStack(alignment: .leading, spacing: 8) {
-            Text("Up first")
-              .font(.subheadline.weight(.semibold))
-              .foregroundStyle(.secondary)
+          WorkoutPanel(
+            title: "Up first", symbol: first.set.group.workoutSymbol,
+            color: first.set.group.workoutColor
+          ) {
             setDetails(first)
           }
-          .padding(16)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(WorkoutStyle.surface, in: RoundedRectangle(cornerRadius: 18))
         }
 
         DisclosureGroup("Full set order", isExpanded: $showsOrder) {
@@ -48,8 +45,10 @@ struct WorkoutPreviewView: View {
               Divider()
               HStack(alignment: .top, spacing: 12) {
                 Text("\(index + 1)")
-                  .font(.subheadline.monospacedDigit().weight(.semibold))
-                  .foregroundStyle(.secondary)
+                  .font(.subheadline.monospacedDigit().weight(.bold))
+                  .foregroundStyle(WorkoutStyle.plum)
+                  .padding(7)
+                  .background(entry.set.group.workoutColor, in: RoundedRectangle(cornerRadius: 8))
                   .accessibilityLabel("Workout position \(index + 1)")
                 setDetails(entry)
               }
@@ -60,44 +59,82 @@ struct WorkoutPreviewView: View {
         .font(.headline)
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(WorkoutStyle.surface, in: RoundedRectangle(cornerRadius: 18))
+        .workoutCard()
       } bottom: {
         if player.reviewDeferred {
           Button("Resume workout review", action: player.showReview)
-            .buttonStyle(WorkoutActionStyle())
+            .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.peach, symbol: "list.clipboard"))
         } else {
           Button(player.saveFailure == .start ? "Retry save" : "Start workout") {
             if store.showsSaveError { store.save() }
             if !store.showsSaveError { player.start() }
           }
-          .buttonStyle(WorkoutActionStyle())
+          .buttonStyle(
+            WorkoutActionStyle(
+              accent: WorkoutStyle.peach,
+              symbol: player.saveFailure == .start ? "arrow.clockwise" : "play.fill"))
+        }
+      }
+      .navigationTitle("Workout preview")
+      .navigationBarTitleDisplayMode(.inline)
+    }
+  }
+
+  private func modePicker(_ plan: WorkoutPlan) -> some View {
+    let layout =
+      textSize >= .xxLarge
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+
+    return VStack(alignment: .leading, spacing: 8) {
+      Text("Workout mode")
+        .font(.headline)
+        .accessibilityAddTraits(.isHeader)
+      layout {
+        ForEach(WorkoutMode.allCases) { mode in
+          modeButton(mode, selected: mode == plan.mode)
         }
       }
     }
   }
 
-  private func modePicker(_ plan: WorkoutPlan) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Picker(
-        "Workout mode",
-        selection: Binding(
-          get: { plan.mode },
-          set: { select($0) }
-        )
-      ) {
-        ForEach(WorkoutMode.allCases) { mode in
-          Text(mode.title).tag(mode)
-        }
-      }
-      .pickerStyle(.segmented)
+  private func modeButton(_ mode: WorkoutMode, selected: Bool) -> some View {
+    let color = mode == .structured ? WorkoutStyle.mint : WorkoutStyle.lilac
 
-      Text(
-        plan.mode == .structured
-          ? "Finish each muscle group in order." : "Mix sets across exercises."
-      )
-      .font(.subheadline)
-      .foregroundStyle(.secondary)
+    return Button {
+      select(mode)
+    } label: {
+      VStack(alignment: .leading, spacing: 6) {
+        HStack {
+          WorkoutSymbol(
+            name: mode == .structured ? "list.number" : "shuffle",
+            color: selected ? WorkoutStyle.paper : color)
+          Spacer()
+          Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+            .font(.body.weight(.semibold))
+            .accessibilityHidden(true)
+        }
+        Text(mode.title).font(.headline)
+        Text(
+          mode == .structured ? "Finish each muscle group in order." : "Mix sets across exercises."
+        )
+        .font(.subheadline)
+        .foregroundStyle(selected ? WorkoutStyle.plum : Color.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .padding(12)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .foregroundStyle(selected ? WorkoutStyle.plum : Color.primary)
+      .background(selected ? color : WorkoutStyle.surface, in: RoundedRectangle(cornerRadius: 16))
+      .overlay {
+        RoundedRectangle(cornerRadius: 16)
+          .strokeBorder(selected ? WorkoutStyle.plum : WorkoutStyle.outline, lineWidth: 1)
+          .allowsHitTesting(false)
+      }
+      .contentShape(Rectangle())
     }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(selected ? .isSelected : [])
   }
 
   private func select(_ mode: WorkoutMode) {

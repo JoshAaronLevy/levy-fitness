@@ -2,6 +2,20 @@
 
 A personal iPhone workout app and an Express API. Choose your muscle groups and equipment, enter weights and reps, and preview a structured or randomized workout. [See the staged MVP plan](app-mvp-plan.md).
 
+## Run the local API and iPhone simulator
+
+Use the Node.js version in `.nvmrc` and run `npm ci` from the repository root to install dependencies. Make sure Xcode has an iPhone simulator with iOS 17 or newer.
+
+From the repository root, run the launcher with Bash:
+
+```sh
+bash scripts/run-simulator.sh
+```
+
+The launcher starts the API in watch mode, waits for it to listen, and makes a clean Debug build. It prefers an already running iPhone simulator, then installs and opens Levy Fitness on the selected device. Leave the terminal open to keep the API running and press Ctrl+C to stop it.
+
+To run the script directly, make it executable with `chmod +x scripts/run-simulator.sh`, then run `./scripts/run-simulator.sh`.
+
 ## Run on an iPhone or simulator
 
 1. Open `ios/LevyFitness.xcodeproj` in Xcode and select the **LevyFitness** scheme. The minimum deployment target is iOS 17.

@@ -27,18 +27,21 @@ struct WorkoutWeightsView: View {
     let duration = sets.flatMap { WorkoutTiming.standard.duration(of: $0) }
 
     WorkoutSetupPage {
-      Text("Weights and reps")
-        .font(WorkoutStyle.headingFont)
-        .accessibilityAddTraits(.isHeader)
+      WorkoutHero(
+        title: "Dial it in", subtitle: "One weight per exercise. Reps can vary by set.",
+        symbol: "slider.horizontal.3", color: WorkoutStyle.gold)
 
       SetupSaveNotice(store: store)
       WorkoutCheckInsView(offers: offers, choose: answer) { showsDialSettings = true }
 
       ForEach(groups) { group in
         VStack(alignment: .leading, spacing: 8) {
-          Text(group.id.name)
-            .font(.title3.weight(.semibold))
-            .accessibilityAddTraits(.isHeader)
+          HStack(spacing: 10) {
+            WorkoutSymbol(name: group.id.workoutSymbol, color: group.id.workoutColor)
+            Text(group.id.name)
+              .font(.title3.weight(.bold))
+              .accessibilityAddTraits(.isHeader)
+          }
           ForEach(group.exercises, id: \.allocation.id) { exercise in
             WeightAndRepCard(
               prescription: exercise, progress: history.exercises[exercise.allocation.loadKey],
@@ -60,9 +63,11 @@ struct WorkoutWeightsView: View {
       Button("Choose mode") {
         if let sets { openPreview(using: planning, sets: sets) }
       }
-      .buttonStyle(WorkoutActionStyle())
+      .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.gold, symbol: "arrow.right"))
       .disabled(duration == nil)
     }
+    .navigationTitle("Weights and reps")
+    .navigationBarTitleDisplayMode(.inline)
     .navigationDestination(isPresented: $showsPreview) {
       WorkoutPreviewView(store: store)
     }
@@ -274,10 +279,15 @@ private struct WeightAndRepCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text(exercise.name)
-        .font(.headline)
+        .font(.title3.weight(.bold))
+        .accessibilityAddTraits(.isHeader)
       if let level = progress?.level {
-        Text("Level \(level)")
-          .font(.subheadline.weight(.semibold))
+        Label("Level \(level)", systemImage: "star.fill")
+          .font(.caption.weight(.bold))
+          .foregroundStyle(WorkoutStyle.plum)
+          .padding(.horizontal, 10)
+          .padding(.vertical, 5)
+          .background(exercise.group.workoutColor, in: Capsule())
       }
       historySummary
 
@@ -289,13 +299,12 @@ private struct WeightAndRepCard: View {
       }
 
       ForEach(1...prescription.allocation.setCount, id: \.self) { occurrence in
-        Divider()
         repEntry(occurrence)
       }
     }
     .padding(16)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(WorkoutStyle.surface, in: RoundedRectangle(cornerRadius: 18))
+    .workoutCard()
   }
 
   @ViewBuilder
@@ -341,6 +350,11 @@ private struct WeightAndRepCard: View {
         .padding(.horizontal, 10)
         .frame(minHeight: 44)
         .background(WorkoutStyle.background, in: RoundedRectangle(cornerRadius: 10))
+        .overlay {
+          RoundedRectangle(cornerRadius: 10)
+            .strokeBorder(WorkoutStyle.outline, lineWidth: 1)
+            .allowsHitTesting(false)
+        }
         .accessibilityLabel("Weight in pounds for \(exercise.name)")
 
         if let dial = prescription.dial {
@@ -378,9 +392,12 @@ private struct WeightAndRepCard: View {
       if let weight { edit { $0.weightText = DumbbellRange.display(weight, locale: locale) } }
     } label: {
       Image(systemName: symbol)
-        .font(.subheadline.weight(.semibold))
+        .font(.subheadline.weight(.bold))
+        .foregroundStyle(weight == nil ? Color.secondary : WorkoutStyle.plum)
         .frame(width: 44, height: 44)
-        .background(WorkoutStyle.background, in: RoundedRectangle(cornerRadius: 10))
+        .background(
+          weight == nil ? WorkoutStyle.background : exercise.group.workoutColor,
+          in: RoundedRectangle(cornerRadius: 12))
     }
     .buttonStyle(.plain)
     .disabled(weight == nil)
@@ -413,8 +430,8 @@ private struct WeightAndRepCard: View {
         .multilineTextAlignment(.trailing)
         .padding(.horizontal, 10)
         .frame(minHeight: 44)
-        .frame(maxWidth: 100)
-        .background(WorkoutStyle.background, in: RoundedRectangle(cornerRadius: 10))
+        .frame(maxWidth: 90)
+        .background(WorkoutStyle.surface, in: RoundedRectangle(cornerRadius: 10))
         .accessibilityLabel("\(exercise.name), set \(occurrence), \(label)")
       }
 
@@ -424,5 +441,9 @@ private struct WeightAndRepCard: View {
           .foregroundStyle(.red)
       }
     }
+    .padding(.leading, 12)
+    .padding(.trailing, 6)
+    .padding(.vertical, 6)
+    .background(WorkoutStyle.background, in: RoundedRectangle(cornerRadius: 14))
   }
 }

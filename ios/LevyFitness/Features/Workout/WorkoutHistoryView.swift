@@ -11,30 +11,42 @@ struct WorkoutHistoryView: View {
 
   var body: some View {
     NavigationStack {
-      Group {
+      WorkoutPage {
+        WorkoutHero(
+          title: "The workout log", symbol: "book.closed.fill", color: WorkoutStyle.lilac)
+
         if records.isEmpty {
-          ContentUnavailableView("No workouts logged yet", systemImage: "clock.arrow.circlepath")
+          Text("No workouts logged yet")
+            .font(.headline)
+            .foregroundStyle(.secondary)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .workoutCard()
         } else {
-          List(records, id: \.workoutID) { record in
-            if let workout = record.decodedWorkout() {
-              NavigationLink {
-                WorkoutHistoryDetailView(record: record, store: store)
-              } label: {
-                summary(for: workout, status: backup.status(for: record))
-              }
-            } else {
-              VStack(alignment: .leading, spacing: 4) {
-                Text(record.startedAt.formatted(date: .abbreviated, time: .shortened))
-                  .font(.headline)
-                Text("Workout details unavailable")
-                  .font(.subheadline)
-                  .foregroundStyle(.secondary)
+          LazyVStack(spacing: 10) {
+            ForEach(records, id: \.workoutID) { record in
+              if let workout = record.decodedWorkout() {
+                NavigationLink {
+                  WorkoutHistoryDetailView(record: record, store: store)
+                } label: {
+                  summary(for: workout, status: backup.status(for: record))
+                }
+                .buttonStyle(.plain)
+              } else {
+                WorkoutPanel(
+                  title: "Workout details unavailable", symbol: "exclamationmark.circle",
+                  color: WorkoutStyle.gold
+                ) {
+                  Text(record.startedAt.formatted(date: .abbreviated, time: .shortened))
+                    .foregroundStyle(.secondary)
+                }
               }
             }
           }
         }
       }
       .navigationTitle("History")
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .primaryAction) {
           NavigationLink("Progress") { ExerciseProgressHistoryView(store: store) }
@@ -44,13 +56,17 @@ struct WorkoutHistoryView: View {
         }
       }
     }
+    .tint(WorkoutStyle.link)
   }
 
   private func summary(for workout: LoggedWorkout, status: String) -> some View {
     let session = workout.session
     let exercises = session.plan.groups.map(\.name).joined(separator: " · ")
     let count = workout.performedSets
-    return VStack(alignment: .leading, spacing: 4) {
+    return WorkoutLinkCard(
+      symbol: session.plan.mode == .random ? "shuffle" : "list.number",
+      color: session.plan.mode == .random ? WorkoutStyle.lilac : WorkoutStyle.mint
+    ) {
       Text(session.startedAt.formatted(date: .abbreviated, time: .shortened))
         .font(.headline)
       Text(exercises).font(.subheadline)
@@ -61,7 +77,6 @@ struct WorkoutHistoryView: View {
       .foregroundStyle(.secondary)
       Text(status).font(.caption).foregroundStyle(.secondary)
     }
-    .padding(.vertical, 4)
   }
 }
 
@@ -89,7 +104,7 @@ private struct WorkoutHistoryDetailView: View {
     let actuals = WorkoutResultRow.resolve(rows, locale: locale)
 
     return WorkoutSetupPage {
-      heading(for: session)
+      heading(for: workout)
 
       if couldNotSave {
         Label(
@@ -110,39 +125,50 @@ private struct WorkoutHistoryDetailView: View {
         Button("Save corrections") {
           if let actuals { save(actuals, previous: workout.actuals) }
         }
-        .buttonStyle(WorkoutActionStyle())
+        .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.lilac, symbol: "checkmark"))
         .disabled(actuals == nil)
       } else if !session.pacedSets.isEmpty {
         Button("Edit results") { editingRevision = record.revision }
-          .buttonStyle(WorkoutActionStyle())
+          .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.lilac, symbol: "pencil"))
       }
     }
     .navigationTitle("Workout")
     .navigationBarTitleDisplayMode(.inline)
   }
 
-  private func heading(for session: WorkoutSession) -> some View {
+  @ViewBuilder
+  private func heading(for workout: LoggedWorkout) -> some View {
+    let session = workout.session
+    let groups = session.plan.groups.map(\.name).joined(separator: " · ")
+
+    WorkoutHero(
+      title: LocalizedStringKey(session.startedAt.formatted(date: .abbreviated, time: .shortened)),
+      subtitle: LocalizedStringKey(groups), symbol: "checkmark.seal.fill", color: WorkoutStyle.lilac
+    )
+
+    WorkoutMetrics {
+      WorkoutMetric(
+        value: String(workout.performedSets), title: "Sets performed", symbol: "square.stack",
+        color: WorkoutStyle.mint)
+      WorkoutMetric(
+        value: WorkoutTimeText.elapsed(session.elapsedMilliseconds), title: "Elapsed time",
+        symbol: "clock", color: WorkoutStyle.peach)
+    }
+
     VStack(alignment: .leading, spacing: 6) {
-      Text(session.startedAt.formatted(date: .abbreviated, time: .shortened))
-        .font(WorkoutStyle.headingFont)
-        .accessibilityAddTraits(.isHeader)
-      Text(session.plan.groups.map(\.name).joined(separator: " · "))
-        .font(.headline)
-      Text(
-        "\(session.plan.mode.title) · \(WorkoutTimeText.elapsed(session.elapsedMilliseconds)) elapsed"
-      )
-      .font(.subheadline.monospacedDigit())
-      .foregroundStyle(.secondary)
+      Label(
+        session.plan.mode.title,
+        systemImage: session.plan.mode == .random ? "shuffle" : "list.number")
       if session.endedEarly {
-        Text("Ended early").foregroundStyle(.secondary)
+        Label("Ended early", systemImage: "flag")
       }
-      Text(backup.status(for: record))
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
+      Label(backup.status(for: record), systemImage: "externaldrive")
       if editingRevision != nil {
         Button("Cancel edits", action: finishEditing).frame(minHeight: 44)
       }
     }
+    .font(.subheadline)
+    .foregroundStyle(.secondary)
   }
 
   private func edit(_ id: PlannedSet.ID, with change: (inout WorkoutResultEdit) -> Void) {
