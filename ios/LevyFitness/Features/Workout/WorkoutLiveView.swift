@@ -15,19 +15,20 @@ struct WorkoutLiveView: View {
     TimelineView(
       .animation(minimumInterval: reduceMotion ? 0.15 : 1.0 / 30, paused: !player.isRunning)
     ) { _ in
-      phaseContent(elapsed: player.displayedElapsed(in: session))
+      let elapsed = player.displayedElapsed(in: session)
+      phaseContent(elapsed: elapsed)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          controls(at: elapsed)
+            .frame(maxWidth: 520)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+            .background(WorkoutStyle.surface)
+            .overlay(alignment: .top) { Divider() }
+        }
     }
     .background(WorkoutStyle.background.ignoresSafeArea())
     .tint(WorkoutStyle.link)
-    .safeAreaInset(edge: .bottom, spacing: 0) {
-      controls
-        .frame(maxWidth: 520)
-        .padding(.horizontal, 18)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
-        .background(WorkoutStyle.surface)
-        .overlay(alignment: .top) { Divider() }
-    }
     .confirmationDialog("End this workout?", isPresented: $confirmsEnd, titleVisibility: .visible) {
       Button("End workout", role: .destructive, action: player.endWorkout)
     } message: {
@@ -150,10 +151,10 @@ struct WorkoutLiveView: View {
   }
 
   private func rest(at elapsed: Int, next: Int) -> some View {
-    let duration = session.plan.timing.restMilliseconds
-    let remaining = duration - elapsed
-    let isFinalCountdown = remaining <= 10_000
-    let pulseProgress = min(1, Double(elapsed % 1_000) / 320)
+    let remaining = session.restDuration - elapsed
+    let isFinalCountdown = remaining <= WorkoutTiming.readyCountdownMilliseconds
+    let millisecondsIntoSecond = (1_000 - remaining % 1_000) % 1_000
+    let pulseProgress = min(1, Double(millisecondsIntoSecond) / 320)
     let pulse =
       isFinalCountdown && remaining > 0 && player.isRunning && !reduceMotion
       ? 1 + 0.06 * sin(.pi * pulseProgress) : 1
@@ -170,7 +171,7 @@ struct WorkoutLiveView: View {
             isFinalCountdown ? WorkoutStyle.gold : WorkoutStyle.paper,
             in: RoundedRectangle(cornerRadius: 18))
         if !reduceMotion {
-          countdownTrack(remaining: remaining, duration: duration)
+          countdownTrack(remaining: remaining, duration: session.plan.timing.restMilliseconds)
         }
       }
       .padding(18)
@@ -227,7 +228,7 @@ struct WorkoutLiveView: View {
   }
 
   @ViewBuilder
-  private var controls: some View {
+  private func controls(at elapsed: Int) -> some View {
     if player.saveFailure == .checkpoint {
       VStack(spacing: 8) {
         Label("Couldn’t save workout progress", systemImage: "exclamationmark.circle")
@@ -254,15 +255,29 @@ struct WorkoutLiveView: View {
         .controlSize(.large)
       }
     } else {
-      Button("Pause", action: { player.pause() })
-        .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.lilac, symbol: "pause.fill"))
+      VStack(spacing: 8) {
+        if case .rest = session.phase {
+          Button("Ready", action: player.shortenRest)
+            .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.mint, symbol: "timer"))
+            .accessibilityHint("Shortens the rest to ten seconds")
+            .disabled(
+              !player.isRunning
+                || session.restDuration - elapsed <= WorkoutTiming.readyCountdownMilliseconds)
+        } else if case .working(let index) = session.phase {
+          Button("Finish Set") { player.finishSetEarly(at: index) }
+            .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.peach, symbol: "checkmark"))
+            .accessibilityHint("Records completed reps and ends this set")
+        }
+        Button("Pause", action: { player.pause() })
+          .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.lilac, symbol: "pause.fill"))
+      }
     }
   }
 
   @ViewBuilder
   private var pauseActions: some View {
-    if case .working = session.phase {
-      Button("Finish set early", action: player.finishSetEarly)
+    if case .working(let index) = session.phase {
+      Button("Finish set early") { player.finishSetEarly(at: index) }
         .frame(minHeight: 44)
     }
     Button("End workout") { confirmsEnd = true }

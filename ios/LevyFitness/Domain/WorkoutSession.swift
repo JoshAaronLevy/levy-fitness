@@ -49,6 +49,7 @@ struct WorkoutSession: Codable {
   private(set) var endedAt: Date?
   private(set) var phase = WorkoutPhase.warmUp(0)
   private(set) var phaseElapsed = 0
+  private var shortenedRestDuration: Int?
   private(set) var lastCheckpointAt: Date
   private(set) var warmUpElapsed = 0
   private(set) var workElapsed = 0
@@ -61,6 +62,7 @@ struct WorkoutSession: Codable {
   var openPause: WorkoutPause? { pauses.last.flatMap { $0.endedAt == nil ? $0 : nil } }
   var segmentDuration: Int { plan.timing.warmUpMilliseconds / warmUp.count }
   var cycleDuration: Int { plan.timing.lowerMilliseconds + plan.timing.liftMilliseconds }
+  var restDuration: Int { shortenedRestDuration ?? plan.timing.restMilliseconds }
   var elapsedMilliseconds: Int {
     warmUpElapsed + workElapsed + restElapsed
       + pauses.reduce(0) { $0 + ($1.durationMilliseconds ?? 0) }
@@ -79,7 +81,7 @@ struct WorkoutSession: Codable {
     case .warmUp: segmentDuration
     case .working(let index):
       queue[index].set.reps * queue[index].set.counting.cyclesPerRep * cycleDuration
-    case .rest: plan.timing.restMilliseconds
+    case .rest: restDuration
     case .review: 0
     }
   }
@@ -131,6 +133,13 @@ struct WorkoutSession: Codable {
     lastCheckpointAt = date
   }
 
+  mutating func shortenRest() -> Bool {
+    let countdown = WorkoutTiming.readyCountdownMilliseconds
+    guard case .rest = phase, restDuration - phaseElapsed > countdown else { return false }
+    shortenedRestDuration = phaseElapsed + countdown
+    return true
+  }
+
   mutating func finishSetEarly(at date: Date, queue: [WorkoutPlan.PreviewSet]) {
     guard case .working = phase else { return }
     finishPhase(at: date, queue: queue, earlySet: true)
@@ -165,6 +174,7 @@ struct WorkoutSession: Codable {
       }
     case .rest(let next):
       restElapsed += phaseElapsed
+      shortenedRestDuration = nil
       phase = .working(next)
     case .review:
       return

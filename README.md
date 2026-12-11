@@ -33,9 +33,9 @@ The app saves your choices while you work. **New workout** in the workout menu c
 
 ## Play a workout
 
-Tap **Start workout** and prop up your phone where you can see it. Eight 15-second warm-up prompts lead into the first lift. Follow the large movement cue and up or down arrow during each working set. The pace meter rises with the lift and falls with the lower. Alternating sets show the active side and rep number. During the 45-second rest, the next lift card shows the weight, reps, and setup cue. The timer highlights the final ten seconds. With Reduce Motion on, the movement cues stay readable and show how many seconds remain in each lift or lower.
+Tap **Start workout** and prop up your phone where you can see it. Eight 15-second warm-up prompts lead into the first lift. Follow the large movement cue and up or down arrow during each working set. The pace meter rises with the lift and falls with the lower. Alternating sets show the active side and rep number. During the 45-second rest, the next lift card shows the weight, reps, and setup cue. Tap **Ready** to jump to the final ten seconds when you want to start the next set sooner. With Reduce Motion on, the movement cues stay readable and show how many seconds remain in each lift or lower.
 
-Tap **Pause** to stop at the current cue, then **Resume** to continue. Locking the phone or switching apps pauses playback. Reopening Levy Fitness restores the active workout or its review. From a paused working set, tap **Finish set early** to move on, or **End workout** to review what you reached.
+During a working set, tap **Finish Set** to record the reps completed at the timer’s pace and start the next rest. Finishing the last set opens Review. Tap **Pause** to stop at the current cue, then **Resume** to continue. Locking the phone or switching apps pauses playback. Reopening Levy Fitness restores the active workout or its review. From a paused working set, tap **Finish set early** to move on, or **End workout** to review what you reached.
 
 Review prefills results from the timer and groups sets by exercise. Expand a set to correct its weight or reps, edit each side of an alternating set, or mark it skipped. **Close review** preserves your edits. **Log workout** saves the submitted results locally and returns to setup.
 

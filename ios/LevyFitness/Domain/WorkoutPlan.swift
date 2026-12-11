@@ -158,6 +158,8 @@ struct WorkoutPlan: Codable, Identifiable {
 }
 
 struct WorkoutTiming: Codable {
+  static let readyCountdownMilliseconds = 10_000
+
   let warmUpMilliseconds: Int
   let liftMilliseconds: Int
   let lowerMilliseconds: Int

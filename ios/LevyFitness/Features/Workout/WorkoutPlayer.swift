@@ -104,12 +104,27 @@ final class WorkoutPlayer {
     saveCheckpoint(next, at: now, wallTime: date, resumeAfterSave: true)
   }
 
-  func finishSetEarly() {
-    guard sceneIsActive, saveFailure == nil, var next = session, next.openPause != nil,
-      case .working = next.phase
+  func shortenRest() {
+    guard sceneIsActive, isRunning, saveFailure == nil, var next = session,
+      case .rest = next.phase
+    else { return }
+    let phase = next.phase
+    let now = clock.now
+    let date = Date.now
+    next.advance(by: elapsedSinceAnchor(at: now), through: date, queue: queue)
+    guard next.phase == phase, next.shortenRest() else { return }
+    saveCheckpoint(next, at: now, wallTime: date, resumeAfterSave: true)
+  }
+
+  func finishSetEarly(at index: Int) {
+    let phase = WorkoutPhase.working(index)
+    guard sceneIsActive, saveFailure == nil, var next = session, next.phase == phase,
+      isRunning || next.openPause != nil
     else { return }
     let now = clock.now
     let date = Date.now
+    next.advance(by: elapsedSinceAnchor(at: now), through: date, queue: queue)
+    guard next.phase == phase else { return }
     closePause(in: &next, at: now, wallTime: date)
     next.finishSetEarly(at: date, queue: queue)
     saveCheckpoint(next, at: now, wallTime: date, resumeAfterSave: true)
