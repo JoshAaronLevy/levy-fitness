@@ -69,8 +69,8 @@ extension LoadBasis {
   func label(weight: Int?, locale: Locale) -> String {
     let pounds = DumbbellRange.display(weight, locale: locale)
     switch self {
-    case .perDumbbell: return "\(pounds) lb each"
-    case .sharedDumbbell: return "\(pounds) lb · one shared dumbbell"
+    case .perDumbbell: return "\(pounds) lbs"
+    case .sharedDumbbell: return "\(pounds) lbs"
     case .bodyweight: return "Bodyweight"
     }
   }

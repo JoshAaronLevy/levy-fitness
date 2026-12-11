@@ -225,10 +225,6 @@ struct WorkoutLiveView: View {
           .font(.title2.weight(.bold))
         Text(set.counting.repLabel(set.reps))
           .font(.title3.weight(.semibold))
-        Text(entry.instruction.label(locale: locale))
-          .font(.body.weight(.semibold))
-        Text(set.setupCue)
-          .font(.body)
       } else {
         let weight = liveWeightLabel(set)
         let reps = set.reps == 1 ? "1 rep" : "\(set.reps) reps"
