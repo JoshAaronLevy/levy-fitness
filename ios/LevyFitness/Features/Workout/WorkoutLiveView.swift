@@ -126,7 +126,7 @@ struct WorkoutLiveView: View {
       .foregroundStyle(WorkoutStyle.plum)
       .workoutHeroCard(color: appearance.color)
 
-      nextLift("First lift", entry: player.queue[0])
+      nextLift("First lift", entry: player.queue[0], showsSetup: true)
     }
   }
 
@@ -138,8 +138,8 @@ struct WorkoutLiveView: View {
         Text(set.exerciseName)
           .font(WorkoutStyle.headingFont)
           .accessibilityAddTraits(.isHeader)
-        Text(set.loadLabel(locale: locale))
-          .font(.title2.weight(.bold))
+        Text(liveWeightLabel(set))
+          .font(.title.weight(.bold).monospacedDigit())
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       if textSize <= .xxLarge {
@@ -202,7 +202,14 @@ struct WorkoutLiveView: View {
     .accessibilityHidden(true)
   }
 
-  private func nextLift(_ title: LocalizedStringKey, entry: WorkoutPlan.PreviewSet) -> some View {
+  private func liveWeightLabel(_ set: PlannedSet) -> String {
+    guard let weight = set.loadHundredths else { return "Bodyweight" }
+    return "\(DumbbellRange.display(weight, locale: locale)) lbs"
+  }
+
+  private func nextLift(
+    _ title: LocalizedStringKey, entry: WorkoutPlan.PreviewSet, showsSetup: Bool = false
+  ) -> some View {
     let set = entry.set
     return VStack(alignment: .leading, spacing: 5) {
       HStack(spacing: 9) {
@@ -213,14 +220,24 @@ struct WorkoutLiveView: View {
       }
       Text(set.exerciseName)
         .font(WorkoutStyle.headingFont)
-      Text(set.loadLabel(locale: locale))
-        .font(.title2.weight(.bold))
-      Text(set.counting.repLabel(set.reps))
-        .font(.title3.weight(.semibold))
-      Text(entry.instruction.label(locale: locale))
-        .font(.body.weight(.semibold))
-      Text(set.setupCue)
-        .font(.body)
+      if showsSetup {
+        Text(set.loadLabel(locale: locale))
+          .font(.title2.weight(.bold))
+        Text(set.counting.repLabel(set.reps))
+          .font(.title3.weight(.semibold))
+        Text(entry.instruction.label(locale: locale))
+          .font(.body.weight(.semibold))
+        Text(set.setupCue)
+          .font(.body)
+      } else {
+        let weight = liveWeightLabel(set)
+        let reps = set.reps == 1 ? "1 rep" : "\(set.reps) reps"
+        Text("\(weight)  |  \(reps)")
+          .font(.title.weight(.bold).monospacedDigit())
+          .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+          .minimumScaleFactor(0.65)
+          .accessibilityLabel("\(weight), \(set.counting.repLabel(set.reps))")
+      }
     }
     .padding(16)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -287,90 +304,78 @@ struct WorkoutLiveView: View {
 
 private struct LiveRepCue: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.dynamicTypeSize) private var textSize
   @ScaledMetric(relativeTo: .largeTitle) private var repSize = 54.0
 
   let set: PlannedSet
   let frame: WorkoutRepFrame
 
+  private var direction: LocalizedStringKey { frame.phase == .lift ? "Up" : "Down" }
+
+  private var cue: LocalizedStringKey {
+    switch frame.side {
+    case .left: "Left"
+    case .right: "Right"
+    case nil: direction
+    }
+  }
+
   var body: some View {
-    let isLifting = frame.phase == .lift
+    let fill = reduceMotion ? 1 : frame.fill
 
-    VStack(alignment: .leading, spacing: 9) {
-      directionHeader(isLifting: isLifting)
-      ZStack(alignment: .leading) {
-        Text(set.liftCue).hidden()
-        Text(set.lowerCue).hidden()
-        Text(frame.cue)
-          .accessibilityAddTraits(.isHeader)
-      }
-      .font(WorkoutStyle.displayFont(size: 62))
-      .lineLimit(textSize.isAccessibilitySize ? nil : 2)
-      .minimumScaleFactor(0.68)
-      .fixedSize(horizontal: false, vertical: true)
+    VStack(spacing: 8) {
+      Text(cue)
+        .font(WorkoutStyle.displayFont(size: 62))
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityLabel(
+          frame.side == nil ? Text(cue) : Text("\(Text(cue)), \(Text(direction))"))
 
-      VStack(alignment: .leading, spacing: 0) {
-        Text(frame.side == nil ? "Rep" : "Rep per side")
-          .font(.headline)
-        Text("\(frame.rep) / \(set.reps)")
-          .font(.system(size: repSize, weight: .black, design: .rounded).monospacedDigit())
-          .lineLimit(1)
-          .minimumScaleFactor(0.5)
-      }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel("Rep \(frame.rep) of \(set.reps)")
+      Text("\(frame.rep) / \(set.reps)")
+        .font(.system(size: repSize, weight: .black, design: .rounded).monospacedDigit())
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .accessibilityLabel("Rep \(frame.rep) of \(set.reps)")
 
       if reduceMotion {
-        Text("\((frame.phaseRemaining + 999) / 1_000) s")
+        let seconds = (frame.phaseRemaining + 999) / 1_000
+        let countdown = Text("\(seconds) s")
+        (frame.side == nil ? countdown : Text("\(Text(direction)) · \(countdown)"))
           .font(.title3.weight(.semibold).monospacedDigit())
           .accessibilityLabel("Time left for this cue")
           .accessibilityValue(WorkoutTimeText.countdown(frame.phaseRemaining))
       }
     }
     .foregroundStyle(WorkoutStyle.paper)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(18)
-    .padding(.trailing, reduceMotion ? 0 : 30)
-    .overlay(alignment: .trailing) {
-      if !reduceMotion {
-        paceMeter
-          .frame(width: 22)
-          .padding(18)
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+    .padding(.horizontal, 50)
+    .padding(.vertical, 18)
+    .frame(minHeight: 296)
+    .overlay {
+      HStack {
+        paceMeter(fill: frame.side == .right ? 0 : fill)
+        Spacer(minLength: 0)
+        paceMeter(fill: frame.side == .left ? 0 : fill)
       }
+      .padding(18)
+      .accessibilityHidden(true)
+      .allowsHitTesting(false)
     }
     .workoutHeroCard(color: WorkoutStyle.plum)
   }
 
-  private func directionHeader(isLifting: Bool) -> some View {
-    HStack(spacing: 12) {
-      Image(systemName: isLifting ? "arrow.up" : "arrow.down")
-        .font(.system(size: 32, weight: .black, design: .rounded))
-        .frame(width: 54, height: 54)
-        .foregroundStyle(WorkoutStyle.plum)
-        .background(
-          isLifting ? WorkoutStyle.mint : WorkoutStyle.lilac,
-          in: RoundedRectangle(cornerRadius: 15)
-        )
-        .accessibilityHidden(true)
-      if let side = frame.side {
-        Text(side)
-          .font(.largeTitle.weight(.bold))
-      }
-    }
-  }
-
-  private var paceMeter: some View {
+  private func paceMeter(fill: Double) -> some View {
     GeometryReader { track in
       ZStack(alignment: .bottom) {
         Capsule().fill(WorkoutStyle.paper.opacity(0.20))
         Rectangle()
           .fill(WorkoutStyle.mint)
-          .frame(height: track.size.height * frame.fill)
+          .frame(height: track.size.height * fill)
       }
       .clipShape(Capsule())
     }
-    .accessibilityHidden(true)
-    .allowsHitTesting(false)
+    .frame(width: 22)
   }
 }
 

@@ -189,9 +189,10 @@ struct WorkoutSession: Codable {
 }
 
 struct WorkoutRepFrame {
+  enum Side: Equatable { case left, right }
+
   let rep: Int
-  let side: String?
-  let cue: String
+  let side: Side?
   let phase: Exercise.Phase
   let fill: Double
   let phaseRemaining: Int
@@ -201,7 +202,7 @@ struct WorkoutRepFrame {
     let cycleIndex = elapsed / cycle
     let cyclesPerRep = set.counting.cyclesPerRep
     rep = cycleIndex / cyclesPerRep + 1
-    side = cyclesPerRep == 2 ? (cycleIndex.isMultiple(of: 2) ? "Left" : "Right") : nil
+    side = cyclesPerRep == 2 ? (cycleIndex.isMultiple(of: 2) ? .left : .right) : nil
 
     let startsLifting = set.startingPhase == .lift
     let firstDuration = startsLifting ? timing.liftMilliseconds : timing.lowerMilliseconds
@@ -212,7 +213,6 @@ struct WorkoutRepFrame {
     let phaseDuration = isLifting ? timing.liftMilliseconds : timing.lowerMilliseconds
     let fraction = Double(phaseElapsed) / Double(phaseDuration)
     phase = isLifting ? .lift : .lower
-    cue = isLifting ? set.liftCue : set.lowerCue
     fill = isLifting ? fraction : 1 - fraction
     phaseRemaining = phaseDuration - phaseElapsed
   }
