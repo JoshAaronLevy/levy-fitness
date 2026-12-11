@@ -5,7 +5,8 @@ import SwiftUI
 struct WorkoutWeightsView: View {
   @Environment(\.locale) private var locale
   @Query private var equipmentProfiles: [EquipmentProfile]
-  @Query private var workoutRecords: [WorkoutLogRecord]
+  @Query(sort: \WorkoutLogRecord.startedAt, order: .reverse) private var workoutRecords:
+    [WorkoutLogRecord]
   @Query(sort: [
     SortDescriptor(\SubmittedWorkoutSet.performedAt, order: .reverse),
     SortDescriptor(\SubmittedWorkoutSet.occurrence, order: .reverse),
@@ -18,17 +19,20 @@ struct WorkoutWeightsView: View {
   var body: some View {
     let draft = store.setup.draft
     let planning = draft.planning ?? WorkoutPlanningDraft()
-    let groups = prescriptions(draft: draft, planning: planning)
+    let workouts = workoutRecords.compactMap { $0.decodedWorkout() }
+    let groups = prescriptions(
+      draft: draft, planning: planning, rememberedTargets: savedTargets(from: workouts))
     let calendar = store.setup.progressionCalendar
-    let history = ProgressionHistory(
-      workouts: workoutRecords.compactMap { $0.decodedWorkout() }, calendar: calendar)
+    let history = ProgressionHistory(workouts: workouts, calendar: calendar)
     let offers = checkIns(for: groups, planning: planning, history: history, now: .now)
     let sets = makeSets(groups: groups, workoutID: planning.workoutID)
     let duration = sets.flatMap { WorkoutTiming.standard.duration(of: $0) }
 
     WorkoutSetupPage {
       WorkoutHero(
-        title: "Dial it in", subtitle: "One weight per exercise. Reps can vary by set.",
+        title: "Dial it in",
+        subtitle:
+          "Your previous weights fill in here. Adjust today’s weights and reps before you start.",
         symbol: "slider.horizontal.3", color: WorkoutStyle.gold)
 
       SetupSaveNotice(store: store)
@@ -88,8 +92,19 @@ struct WorkoutWeightsView: View {
     let exercises: [WorkoutPrescription]
   }
 
+  private func savedTargets(from workouts: [LoggedWorkout]) -> [ExerciseLoadKey:
+    WorkoutExerciseTargets]
+  {
+    var targets = store.setup.lastStartedTargets ?? [:]
+    for workout in workouts {
+      targets.merge(workout.session.plan.exerciseTargets) { remembered, _ in remembered }
+    }
+    return targets
+  }
+
   private func prescriptions(
-    draft: WorkoutDraft, planning: WorkoutPlanningDraft
+    draft: WorkoutDraft, planning: WorkoutPlanningDraft,
+    rememberedTargets: [ExerciseLoadKey: WorkoutExerciseTargets]
   ) -> [GroupPrescription] {
     let history = Dictionary(grouping: loggedSets.filter(\.hasPositivePerformance)) {
       HistoryKey(exerciseID: $0.exerciseID, basisID: $0.basisID)
@@ -100,6 +115,7 @@ struct WorkoutWeightsView: View {
         let key = allocation.loadKey
         return WorkoutPrescription(
           allocation: allocation, edits: planning.entries[key],
+          rememberedTargets: rememberedTargets[key],
           history: history[HistoryKey(exerciseID: key.exerciseID, basisID: key.basis.rawValue)]
             ?? [],
           dial: dial, locale: locale)
@@ -323,7 +339,7 @@ private struct WeightAndRepCard: View {
       .font(.subheadline)
       .foregroundStyle(.secondary)
     } else {
-      Text("First workout")
+      Text(prescription.rememberedTargets == nil ? "First workout" : "No completed sets yet")
         .font(.subheadline)
         .foregroundStyle(.secondary)
     }
@@ -370,6 +386,16 @@ private struct WeightAndRepCard: View {
             stepButton(symbol: "plus", title: "Use lightest dial setting", to: dial.lightest)
           }
         }
+      }
+
+      if prescription.usesRememberedWeight {
+        Text(
+          prescription.weight != nil
+            ? "Saved from your previous workout."
+            : "Choose a dial setting to replace your saved weight."
+        )
+        .font(.caption)
+        .foregroundStyle(prescription.weight != nil ? Color.secondary : .red)
       }
 
       if let dial = prescription.dial {

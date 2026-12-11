@@ -3,33 +3,51 @@ import Foundation
 struct WorkoutPrescription {
   let allocation: WorkoutDraft.Allocation
   let edits: WorkoutPlanningDraft.Entry?
+  let rememberedTargets: WorkoutExerciseTargets?
   let history: [SubmittedWorkoutSet]
   let dial: DumbbellRange?
   let locale: Locale
 
-  var lastPerformance: SubmittedWorkoutSet? { history.first }
   var usesDumbbells: Bool { allocation.load != .bodyweight }
+  var usesRememberedWeight: Bool {
+    edits?.weightText == nil && rememberedTargets?.weightHundredths != nil
+  }
+
+  private var defaultWeight: Int? {
+    rememberedTargets?.weightHundredths ?? history.first?.actualWeightHundredths
+  }
 
   var weightText: String {
     edits?.weightText
-      ?? DumbbellRange.display(lastPerformance?.actualWeightHundredths, locale: locale)
+      ?? DumbbellRange.display(defaultWeight, locale: locale)
   }
 
   var weight: Int? {
-    guard usesDumbbells, let value = DumbbellRange.hundredths(from: weightText, locale: locale),
-      dial?.contains(value) ?? true
-    else { return nil }
+    guard usesDumbbells else { return nil }
+    let candidate =
+      if let text = edits?.weightText {
+        DumbbellRange.hundredths(from: text, locale: locale)
+      } else {
+        defaultWeight
+      }
+    guard let value = candidate, value > 0, dial?.contains(value) ?? true else { return nil }
     return value
   }
 
   func repText(for occurrence: Int) -> String {
     if let text = edits?.repTexts[occurrence] { return text }
-    if !usesDumbbells || weight != nil,
-      let previous = history.first(where: {
-        $0.occurrence == occurrence && $0.actualWeightHundredths == weight && $0.plannedReps > 0
-      })
-    {
-      return String(previous.plannedReps)
+    let load = weight
+    if !usesDumbbells || load != nil {
+      if let rememberedTargets, rememberedTargets.weightHundredths == load,
+        let reps = rememberedTargets.repsByOccurrence[occurrence], reps > 0
+      {
+        return String(reps)
+      }
+      if let previous = history.first(where: {
+        $0.occurrence == occurrence && $0.actualWeightHundredths == load && $0.plannedReps > 0
+      }) {
+        return String(previous.plannedReps)
+      }
     }
     return "8"
   }

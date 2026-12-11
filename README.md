@@ -29,11 +29,11 @@ To run the script directly, make it executable with `chmod +x scripts/run-simula
 3. Tap **Set weights**. Choose a dial weight for each weighted exercise. You can type the weight directly if your dial limits are unknown. Edit the reps for any set. Alternating movements count reps per side.
 4. Tap **Choose mode**, pick **Structured** or **Random**, and expand **Full set order**. The preview shows the first lift, estimated duration, and upcoming dumbbell adjustments. The app saves the generated order when you reopen the same draft.
 
-The app saves your choices while you work. **New workout** in the workout menu clears the draft and applies the saved preset for the current room.
+The app saves your choices while you work. **New workout** in the workout menu clears the draft and applies the saved preset for the current room. When you tap **Start workout**, the app remembers each exercise’s planned weight and rep targets. **Set weights** prefills them the next time you select the exercise with the same load type. Rep targets carry over for matching sets at that weight. **Last used** reflects your submitted workout results.
 
 ## Play a workout
 
-Tap **Start workout**. Eight 15-second warm-up prompts lead into the first lift. Follow the meter during each working set and use the 45-second rest to check the next exercise and set the dumbbells.
+Tap **Start workout** and prop up your phone where you can see it. Eight 15-second warm-up prompts lead into the first lift. Follow the large movement cue and up or down arrow during each working set. The pace meter rises with the lift and falls with the lower. Alternating sets show the active side and rep number. During the 45-second rest, the next lift card shows the weight, reps, and setup cue. The timer highlights the final ten seconds. With Reduce Motion on, the movement cues stay readable and show how many seconds remain in each lift or lower.
 
 Tap **Pause** to stop at the current cue, then **Resume** to continue. Locking the phone or switching apps pauses playback. Reopening Levy Fitness restores the active workout or its review. From a paused working set, tap **Finish set early** to move on, or **End workout** to review what you reached.
 

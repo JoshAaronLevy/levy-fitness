@@ -1,6 +1,6 @@
 import Foundation
 
-enum WorkoutPhase: Codable, Equatable {
+enum WorkoutPhase: Codable, Hashable {
   case warmUp(Int)
   case working(Int)
   case rest(next: Int)
@@ -182,6 +182,7 @@ struct WorkoutRepFrame {
   let rep: Int
   let side: String?
   let cue: String
+  let phase: Exercise.Phase
   let fill: Double
   let phaseRemaining: Int
 
@@ -200,6 +201,7 @@ struct WorkoutRepFrame {
     let phaseElapsed = isFirst ? offset : offset - firstDuration
     let phaseDuration = isLifting ? timing.liftMilliseconds : timing.lowerMilliseconds
     let fraction = Double(phaseElapsed) / Double(phaseDuration)
+    phase = isLifting ? .lift : .lower
     cue = isLifting ? set.liftCue : set.lowerCue
     fill = isLifting ? fraction : 1 - fraction
     phaseRemaining = phaseDuration - phaseElapsed

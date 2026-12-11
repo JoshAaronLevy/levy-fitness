@@ -20,6 +20,7 @@ struct WorkoutSetup: Codable {
   var session: WorkoutSession?
   var reviewEdits: [PlannedSet.ID: WorkoutResultEdit]?
   var progressionTimeZoneID: String?
+  var lastStartedTargets: [ExerciseLoadKey: WorkoutExerciseTargets]?
 
   var progressionCalendar: Calendar {
     var calendar = Calendar(identifier: .gregorian)

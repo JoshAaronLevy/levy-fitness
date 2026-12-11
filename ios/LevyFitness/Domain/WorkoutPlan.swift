@@ -12,6 +12,11 @@ struct ExerciseLoadKey: Codable, Hashable {
   let basis: LoadBasis
 }
 
+struct WorkoutExerciseTargets: Codable {
+  let weightHundredths: Int?
+  let repsByOccurrence: [Int: Int]
+}
+
 struct WorkoutPlanningDraft: Codable {
   struct Entry: Codable {
     var weightText: String?
@@ -88,6 +93,15 @@ struct WorkoutPlan: Codable, Identifiable {
     let instruction: EquipmentInstruction
 
     var id: PlannedSet.ID { self.set.id }
+  }
+
+  var exerciseTargets: [ExerciseLoadKey: WorkoutExerciseTargets] {
+    Dictionary(grouping: structuredSets, by: \.loadKey).compactMapValues { sets in
+      guard let first = sets.first else { return nil }
+      let reps = Dictionary(
+        sets.map { ($0.id.occurrence, $0.reps) }, uniquingKeysWith: { first, _ in first })
+      return WorkoutExerciseTargets(weightHundredths: first.loadHundredths, repsByOccurrence: reps)
+    }
   }
 
   var previewSets: [PreviewSet] {

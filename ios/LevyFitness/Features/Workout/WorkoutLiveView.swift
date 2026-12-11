@@ -3,8 +3,9 @@ import SwiftUI
 
 struct WorkoutLiveView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var textSize
   @Environment(\.locale) private var locale
-  @ScaledMetric(relativeTo: .largeTitle) private var timerSize = 88.0
+  @ScaledMetric(relativeTo: .largeTitle) private var timerSize = 84.0
   @State private var confirmsEnd = false
 
   let session: WorkoutSession
@@ -13,40 +14,19 @@ struct WorkoutLiveView: View {
   var body: some View {
     TimelineView(
       .animation(minimumInterval: reduceMotion ? 0.15 : 1.0 / 30, paused: !player.isRunning)
-    ) {
-      _ in
-      let elapsed = player.displayedElapsed(in: session)
-      GeometryReader { viewport in
-        ZStack(alignment: .bottom) {
-          WorkoutStyle.ink
-          if case .working(let index) = session.phase, !reduceMotion {
-            let frame = repFrame(at: elapsed, index: index)
-            WorkoutStyle.mint
-              .frame(height: viewport.size.height * frame.fill)
-              .accessibilityHidden(true)
-          }
-          ScrollView {
-            phaseContent(elapsed: elapsed)
-              .frame(maxWidth: 520)
-              .padding(.horizontal, 24)
-              .padding(.vertical, 16)
-              .frame(minHeight: viewport.size.height)
-              .frame(maxWidth: .infinity)
-          }
-          .defaultScrollAnchor(.center)
-        }
-      }
+    ) { _ in
+      phaseContent(elapsed: player.displayedElapsed(in: session))
     }
-    .background(WorkoutStyle.ink.ignoresSafeArea())
-    .foregroundStyle(.white)
-    .tint(WorkoutStyle.mint)
+    .background(WorkoutStyle.background.ignoresSafeArea())
+    .tint(WorkoutStyle.link)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       controls
         .frame(maxWidth: 520)
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 18)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-        .background(WorkoutStyle.ink)
+        .background(WorkoutStyle.surface)
+        .overlay(alignment: .top) { Divider() }
     }
     .confirmationDialog("End this workout?", isPresented: $confirmsEnd, titleVisibility: .visible) {
       Button("End workout", role: .destructive, action: player.endWorkout)
@@ -59,151 +39,222 @@ struct WorkoutLiveView: View {
   private func phaseContent(elapsed: Int) -> some View {
     switch session.phase {
     case .warmUp(let index):
-      let move = session.warmUp[index]
-      let totalRemaining =
-        session.plan.timing.warmUpMilliseconds - index * session.segmentDuration - elapsed
-      VStack(spacing: 12) {
-        Text("Warm-up · \(index + 1) of \(session.warmUp.count)")
-          .font(.headline)
-          .foregroundStyle(WorkoutStyle.mint)
-        Spacer(minLength: 12)
-        Text(move.name)
-          .font(WorkoutStyle.headingFont)
-          .accessibilityAddTraits(.isHeader)
-        Text(move.cue)
-          .font(.title3)
-          .multilineTextAlignment(.center)
-        countdown(milliseconds: session.segmentDuration - elapsed)
-        Text("\(WorkoutTimeText.countdown(totalRemaining)) warm-up remaining")
-          .font(.headline.monospacedDigit())
-        Spacer(minLength: 12)
-        nextLift("First lift", entry: player.queue[0])
-      }
+      playbackPage { warmUp(at: elapsed, index: index) }
     case .working(let index):
-      workingSet(at: elapsed, index: index)
-    case .rest(let next):
-      let remaining = session.plan.timing.restMilliseconds - elapsed
-      let lastTen = remaining <= 10_000
-      let atPulse =
-        !reduceMotion && player.isRunning && remaining > 0
-        && elapsed % 1_000 < 160
-      VStack(spacing: 12) {
-        Text("Rest")
-          .font(WorkoutStyle.headingFont)
-          .accessibilityAddTraits(.isHeader)
-        Spacer(minLength: 12)
-        countdown(milliseconds: remaining)
-          .foregroundStyle(lastTen ? WorkoutStyle.mint : .white)
-          .scaleEffect(lastTen && atPulse ? 1.06 : 1)
-        Spacer(minLength: 12)
-        nextLift("Next lift", entry: player.queue[next])
+      let entry = player.queue[index]
+      let duration = session.duration(for: player.queue)
+      let frame = WorkoutRepFrame(
+        set: entry.set, timing: session.plan.timing, elapsed: max(0, min(elapsed, duration - 1)))
+      playbackPage(fill: frame.fill, color: entry.set.group.workoutColor) {
+        VStack(spacing: 14) {
+          setHeading(entry.set, index: index)
+          LiveRepCue(set: entry.set, frame: frame)
+        }
       }
+    case .rest(let next):
+      playbackPage { rest(at: elapsed, next: next) }
     case .review:
       EmptyView()
     }
   }
 
-  private func workingSet(at elapsed: Int, index: Int) -> some View {
-    let entry = player.queue[index]
-    let frame = repFrame(at: elapsed, index: index)
-
-    return VStack(spacing: 12) {
-      VStack(spacing: 4) {
-        Text("Working set \(index + 1) of \(player.queue.count)")
-          .font(.subheadline.monospacedDigit())
-          .foregroundStyle(WorkoutStyle.mint)
-        Text(entry.set.exerciseName)
-          .font(.title2.weight(.semibold))
-          .accessibilityAddTraits(.isHeader)
-        Text(entry.set.loadLabel(locale: locale))
-          .font(.headline)
-      }
-      .frame(maxWidth: .infinity)
-      .padding(14)
-      .background(WorkoutStyle.ink, in: RoundedRectangle(cornerRadius: 20))
-
-      Spacer(minLength: 12)
-      VStack(spacing: 8) {
-        Text(frame.cue)
-          .font(.title2.weight(.bold))
-          .foregroundStyle(WorkoutStyle.mint)
-        if let side = frame.side {
-          Text(side)
-            .font(.title2.weight(.semibold))
+  private func playbackPage<Content: View>(
+    fill: Double = 0, color: Color = .clear, @ViewBuilder content: () -> Content
+  ) -> some View {
+    GeometryReader { viewport in
+      ZStack(alignment: .bottom) {
+        if !reduceMotion {
+          color.opacity(0.58)
+            .frame(height: viewport.size.height * fill)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
         }
-        Text("\(frame.rep) of \(entry.set.reps)")
-          .font(.system(.largeTitle, design: .monospaced, weight: .bold))
-          .accessibilityLabel("Rep \(frame.rep) of \(entry.set.reps)")
-        if reduceMotion {
-          Text(WorkoutTimeText.countdown(frame.phaseRemaining))
-            .font(.headline.monospacedDigit())
+        ScrollView {
+          content()
+            .frame(maxWidth: 520)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .frame(minHeight: viewport.size.height)
+            .frame(maxWidth: .infinity)
         }
+        .id(session.phase)
       }
-      .multilineTextAlignment(.center)
-      .frame(maxWidth: .infinity)
-      .padding(20)
-      .background(WorkoutStyle.ink, in: RoundedRectangle(cornerRadius: 24))
-      Spacer(minLength: 12)
     }
   }
 
-  private func repFrame(at elapsed: Int, index: Int) -> WorkoutRepFrame {
-    let playableElapsed = max(0, min(elapsed, session.duration(for: player.queue) - 1))
-    return WorkoutRepFrame(
-      set: player.queue[index].set, timing: session.plan.timing, elapsed: playableElapsed)
+  private func warmUp(at elapsed: Int, index: Int) -> some View {
+    let move = session.warmUp[index]
+    let appearance: (color: Color, symbol: String) =
+      switch move.focus {
+      case .upperBody: (WorkoutStyle.peach, "sparkles")
+      case .lowerBody: (WorkoutStyle.gold, "shoe.fill")
+      case .wholeBody: (WorkoutStyle.mint, "figure.walk")
+      }
+    let duration = session.segmentDuration
+    let remaining = duration - elapsed
+    let totalRemaining = session.plan.timing.warmUpMilliseconds - index * duration - elapsed
+
+    return VStack(spacing: 14) {
+      VStack(spacing: 9) {
+        HStack(spacing: 10) {
+          VStack(alignment: .leading, spacing: 3) {
+            Text("Warm-up \(index + 1) of \(session.warmUp.count)")
+              .font(.headline.monospacedDigit())
+            Text(move.name)
+              .font(WorkoutStyle.displayFont(size: 45))
+              .accessibilityAddTraits(.isHeader)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          if textSize <= .xxLarge {
+            WorkoutSticker(symbol: appearance.symbol)
+          }
+        }
+        Text(move.cue)
+          .font(.title2.weight(.semibold))
+          .multilineTextAlignment(.leading)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        countdown(remaining, label: "Time left for this move")
+        Text("\(WorkoutTimeText.countdown(totalRemaining)) warm-up remaining")
+          .font(.headline.monospacedDigit())
+        if !reduceMotion {
+          countdownTrack(remaining: remaining, duration: duration)
+        }
+      }
+      .padding(18)
+      .foregroundStyle(WorkoutStyle.plum)
+      .workoutHeroCard(color: appearance.color)
+
+      nextLift("First lift", entry: player.queue[0])
+    }
   }
 
-  private func countdown(milliseconds: Int) -> some View {
+  private func setHeading(_ set: PlannedSet, index: Int) -> some View {
+    HStack(alignment: .center, spacing: 12) {
+      VStack(alignment: .leading, spacing: 3) {
+        Text("Set \(index + 1) of \(player.queue.count)")
+          .font(.headline.monospacedDigit())
+        Text(set.exerciseName)
+          .font(WorkoutStyle.headingFont)
+          .accessibilityAddTraits(.isHeader)
+        Text(set.loadLabel(locale: locale))
+          .font(.title2.weight(.bold))
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      if textSize <= .xxLarge {
+        WorkoutSymbol(name: set.group.workoutSymbol, color: set.group.workoutColor)
+      }
+    }
+    .padding(16)
+    .workoutCard()
+  }
+
+  private func rest(at elapsed: Int, next: Int) -> some View {
+    let duration = session.plan.timing.restMilliseconds
+    let remaining = duration - elapsed
+    let isFinalCountdown = remaining <= 10_000
+    let pulseProgress = min(1, Double(elapsed % 1_000) / 320)
+    let pulse =
+      isFinalCountdown && remaining > 0 && player.isRunning && !reduceMotion
+      ? 1 + 0.06 * sin(.pi * pulseProgress) : 1
+
+    return VStack(spacing: 14) {
+      VStack(spacing: 10) {
+        Text(isFinalCountdown ? "Get ready" : "Rest")
+          .font(WorkoutStyle.displayFont(size: 48))
+          .accessibilityAddTraits(.isHeader)
+        countdown(remaining, label: "Rest time remaining")
+          .scaleEffect(pulse)
+          .frame(maxWidth: .infinity)
+          .background(
+            isFinalCountdown ? WorkoutStyle.gold : WorkoutStyle.paper,
+            in: RoundedRectangle(cornerRadius: 18))
+        if !reduceMotion {
+          countdownTrack(remaining: remaining, duration: duration)
+        }
+      }
+      .padding(18)
+      .foregroundStyle(WorkoutStyle.plum)
+      .workoutHeroCard(color: WorkoutStyle.lilac)
+
+      nextLift("Next lift", entry: player.queue[next])
+    }
+  }
+
+  private func countdown(_ milliseconds: Int, label: LocalizedStringKey) -> some View {
     Text(WorkoutTimeText.countdown(milliseconds))
-      .font(.system(size: timerSize, weight: .semibold, design: .monospaced))
+      .font(.system(size: timerSize, weight: .black, design: .rounded).monospacedDigit())
       .lineLimit(1)
-      .minimumScaleFactor(0.45)
+      .minimumScaleFactor(0.5)
+      .accessibilityLabel(Text(label))
+      .accessibilityValue(WorkoutTimeText.countdown(milliseconds))
   }
 
-  private func nextLift(_ title: String, entry: WorkoutPlan.PreviewSet) -> some View {
-    VStack(alignment: .leading, spacing: 5) {
-      Text(title)
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(WorkoutStyle.mint)
-      Text(entry.set.exerciseName)
-        .font(.title3.weight(.bold))
-      Text(
-        "\(entry.set.loadLabel(locale: locale)) · \(entry.set.counting.repLabel(entry.set.reps))"
-      )
-      .font(.headline)
+  private func countdownTrack(remaining: Int, duration: Int) -> some View {
+    GeometryReader { track in
+      Capsule()
+        .fill(WorkoutStyle.plum)
+        .frame(width: track.size.width * Double(max(0, remaining)) / Double(duration))
+    }
+    .frame(height: 7)
+    .background(WorkoutStyle.plum.opacity(0.16), in: Capsule())
+    .accessibilityHidden(true)
+  }
+
+  private func nextLift(_ title: LocalizedStringKey, entry: WorkoutPlan.PreviewSet) -> some View {
+    let set = entry.set
+    return VStack(alignment: .leading, spacing: 5) {
+      HStack(spacing: 9) {
+        WorkoutSymbol(name: set.group.workoutSymbol, color: set.group.workoutColor)
+        Text(title)
+          .font(.headline)
+          .accessibilityAddTraits(.isHeader)
+      }
+      Text(set.exerciseName)
+        .font(WorkoutStyle.headingFont)
+      Text(set.loadLabel(locale: locale))
+        .font(.title2.weight(.bold))
+      Text(set.counting.repLabel(set.reps))
+        .font(.title3.weight(.semibold))
       Text(entry.instruction.label(locale: locale))
-        .font(.subheadline)
-      Text(entry.set.setupCue)
-        .font(.subheadline)
+        .font(.body.weight(.semibold))
+      Text(set.setupCue)
+        .font(.body)
     }
     .padding(16)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+    .workoutCard()
   }
 
   @ViewBuilder
   private var controls: some View {
     if player.saveFailure == .checkpoint {
       VStack(spacing: 8) {
-        Text("Couldn’t save workout progress")
-          .font(.subheadline.weight(.semibold))
+        Label("Couldn’t save workout progress", systemImage: "exclamationmark.circle")
+          .font(.headline)
         Button("Retry save", action: player.retrySave)
-          .buttonStyle(WorkoutActionStyle())
+          .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.peach, symbol: "arrow.clockwise"))
       }
     } else if let pause = session.openPause {
-      VStack(spacing: 6) {
-        Text(pause.reason == .manual ? "Paused" : "Paused · \(pause.reason.title)")
-          .font(.subheadline.weight(.semibold))
+      VStack(spacing: 4) {
+        Text("Paused")
+          .font(.title2.weight(.bold))
+          .accessibilityAddTraits(.isHeader)
+        if pause.reason != .manual {
+          Text(pause.reason.title)
+            .font(.subheadline)
+        }
         Button("Resume", action: player.resume)
-          .buttonStyle(WorkoutActionStyle())
+          .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.mint, symbol: "play.fill"))
         ViewThatFits(in: .horizontal) {
           HStack(spacing: 16) { pauseActions }
           VStack(spacing: 0) { pauseActions }
         }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
       }
     } else {
-      Button("Pause", systemImage: "pause.fill") { player.pause() }
-        .buttonStyle(WorkoutActionStyle())
+      Button("Pause", action: { player.pause() })
+        .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.lilac, symbol: "pause.fill"))
     }
   }
 
@@ -215,6 +266,95 @@ struct WorkoutLiveView: View {
     }
     Button("End workout") { confirmsEnd = true }
       .frame(minHeight: 44)
+  }
+}
+
+private struct LiveRepCue: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var textSize
+  @ScaledMetric(relativeTo: .largeTitle) private var repSize = 54.0
+
+  let set: PlannedSet
+  let frame: WorkoutRepFrame
+
+  var body: some View {
+    let isLifting = frame.phase == .lift
+
+    VStack(alignment: .leading, spacing: 9) {
+      directionHeader(isLifting: isLifting)
+      ZStack(alignment: .leading) {
+        Text(set.liftCue).hidden()
+        Text(set.lowerCue).hidden()
+        Text(frame.cue)
+          .accessibilityAddTraits(.isHeader)
+      }
+      .font(WorkoutStyle.displayFont(size: 62))
+      .lineLimit(textSize.isAccessibilitySize ? nil : 2)
+      .minimumScaleFactor(0.68)
+      .fixedSize(horizontal: false, vertical: true)
+
+      VStack(alignment: .leading, spacing: 0) {
+        Text(frame.side == nil ? "Rep" : "Rep per side")
+          .font(.headline)
+        Text("\(frame.rep) / \(set.reps)")
+          .font(.system(size: repSize, weight: .black, design: .rounded).monospacedDigit())
+          .lineLimit(1)
+          .minimumScaleFactor(0.5)
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("Rep \(frame.rep) of \(set.reps)")
+
+      if reduceMotion {
+        Text("\((frame.phaseRemaining + 999) / 1_000) s")
+          .font(.title3.weight(.semibold).monospacedDigit())
+          .accessibilityLabel("Time left for this cue")
+          .accessibilityValue(WorkoutTimeText.countdown(frame.phaseRemaining))
+      }
+    }
+    .foregroundStyle(WorkoutStyle.paper)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(18)
+    .padding(.trailing, reduceMotion ? 0 : 30)
+    .overlay(alignment: .trailing) {
+      if !reduceMotion {
+        paceMeter
+          .frame(width: 22)
+          .padding(18)
+      }
+    }
+    .workoutHeroCard(color: WorkoutStyle.plum)
+  }
+
+  private func directionHeader(isLifting: Bool) -> some View {
+    HStack(spacing: 12) {
+      Image(systemName: isLifting ? "arrow.up" : "arrow.down")
+        .font(.system(size: 32, weight: .black, design: .rounded))
+        .frame(width: 54, height: 54)
+        .foregroundStyle(WorkoutStyle.plum)
+        .background(
+          isLifting ? WorkoutStyle.mint : WorkoutStyle.lilac,
+          in: RoundedRectangle(cornerRadius: 15)
+        )
+        .accessibilityHidden(true)
+      if let side = frame.side {
+        Text(side)
+          .font(.largeTitle.weight(.bold))
+      }
+    }
+  }
+
+  private var paceMeter: some View {
+    GeometryReader { track in
+      ZStack(alignment: .bottom) {
+        Capsule().fill(WorkoutStyle.paper.opacity(0.20))
+        Rectangle()
+          .fill(WorkoutStyle.mint)
+          .frame(height: track.size.height * frame.fill)
+      }
+      .clipShape(Capsule())
+    }
+    .accessibilityHidden(true)
+    .allowsHitTesting(false)
   }
 }
 

@@ -76,6 +76,9 @@ final class WorkoutSetupStore {
     if setup.progressionTimeZoneID == nil {
       setup.progressionTimeZoneID = TimeZone.current.identifier
     }
+    if setup.lastStartedTargets == nil {
+      setup.lastStartedTargets = setup.session?.plan.exerciseTargets
+    }
     try adoptPreviouslyLoggedSessions()
   }
 
@@ -98,6 +101,9 @@ final class WorkoutSetupStore {
       throw WorkoutStoreError.invalidSession
     }
     var next = setup
+    var targets = next.lastStartedTargets ?? [:]
+    targets.merge(session.plan.exerciseTargets) { _, started in started }
+    next.lastStartedTargets = targets
     next.startFresh()
     next.session = session
     next.reviewEdits = nil

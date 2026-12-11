@@ -29,10 +29,12 @@ enum WorkoutStyle {
       alpha: 1)
   }
 
-  static var headingFont: Font {
+  static var headingFont: Font { displayFont(size: 36) }
+
+  static func displayFont(size: CGFloat) -> Font {
     let name = "BarlowSemiCondensed-SemiBold"
-    if UIFont(name: name, size: 36) != nil {
-      return .custom(name, size: 36, relativeTo: .largeTitle)
+    if UIFont(name: name, size: size) != nil {
+      return .custom(name, size: size, relativeTo: .largeTitle)
     }
     return .system(.largeTitle, design: .rounded).weight(.semibold)
   }
@@ -82,24 +84,20 @@ struct WorkoutHero: View {
       .frame(maxWidth: .infinity, alignment: .leading)
 
       if textSize <= .xxLarge {
-        sticker
+        WorkoutSticker(symbol: symbol)
       }
     }
     .foregroundStyle(WorkoutStyle.plum)
     .padding(20)
     .frame(minHeight: 132)
-    .background {
-      RoundedRectangle(cornerRadius: 25)
-        .fill(color)
-        .shadow(color: WorkoutStyle.plum.opacity(0.82), radius: 0, x: 2, y: 4)
-    }
-    .overlay {
-      RoundedRectangle(cornerRadius: 25)
-        .strokeBorder(WorkoutStyle.plum, lineWidth: 1.5)
-    }
+    .workoutHeroCard(color: color)
   }
+}
 
-  private var sticker: some View {
+struct WorkoutSticker: View {
+  let symbol: String
+
+  var body: some View {
     ZStack {
       Circle()
         .strokeBorder(
@@ -230,6 +228,19 @@ struct WorkoutLinkCard<Content: View>: View {
 }
 
 extension View {
+  func workoutHeroCard(color: Color) -> some View {
+    background {
+      RoundedRectangle(cornerRadius: 25)
+        .fill(color)
+        .shadow(color: WorkoutStyle.plum.opacity(0.82), radius: 0, x: 2, y: 4)
+    }
+    .overlay {
+      RoundedRectangle(cornerRadius: 25)
+        .strokeBorder(WorkoutStyle.plum, lineWidth: 1.5)
+        .allowsHitTesting(false)
+    }
+  }
+
   func workoutCard() -> some View {
     background(WorkoutStyle.surface, in: RoundedRectangle(cornerRadius: 20))
       .overlay {
