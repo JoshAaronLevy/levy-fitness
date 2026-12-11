@@ -120,6 +120,18 @@ final class WorkoutSetupStore {
     setup = next
   }
 
+  func discardWorkout(id: UUID) throws {
+    guard let session = setup.session, session.id == id, session.canDiscard else {
+      throw WorkoutStoreError.invalidSession
+    }
+    var next = setup
+    next.session = nil
+    next.reviewEdits = nil
+    try persist(next)
+    setup = next
+    showsSaveError = false
+  }
+
   func log(_ session: WorkoutSession, actuals: [PlannedSet.ID: WorkoutSetActual]) throws
     -> [ExerciseProgression.LevelGain]
   {

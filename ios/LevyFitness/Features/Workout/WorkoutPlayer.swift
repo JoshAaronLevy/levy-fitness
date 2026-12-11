@@ -5,7 +5,7 @@ import Observation
 @MainActor
 final class WorkoutPlayer {
   enum SaveFailure: Equatable {
-    case start, checkpoint, log
+    case start, checkpoint, log, discard
   }
 
   private let store: WorkoutSetupStore
@@ -149,15 +149,23 @@ final class WorkoutPlayer {
     reviewDeferred = false
   }
 
+  func discardWorkout(id: UUID) {
+    guard let session, session.id == id, session.canDiscard, saveFailure != .checkpoint else {
+      return
+    }
+    do {
+      try store.discardWorkout(id: id)
+      clearReview()
+    } catch {
+      saveFailure = .discard
+    }
+  }
+
   func logWorkout(actuals: [PlannedSet.ID: WorkoutSetActual]) {
     guard let session, session.phase == .review, saveFailure != .checkpoint else { return }
     do {
       earnedLevels = try store.log(session, actuals: actuals)
-      self.session = nil
-      queue = []
-      saveFailure = nil
-      reviewDeferred = false
-      stopRunning()
+      clearReview()
     } catch {
       saveFailure = .log
     }
@@ -173,9 +181,17 @@ final class WorkoutPlayer {
       start()
     case .checkpoint:
       if let session { saveCheckpoint(session, at: clock.now, wallTime: .now) }
-    case .log, nil:
+    case .log, .discard, nil:
       return
     }
+  }
+
+  private func clearReview() {
+    session = nil
+    queue = []
+    saveFailure = nil
+    reviewDeferred = false
+    stopRunning()
   }
 
   private func checkpointRunningPhase() {

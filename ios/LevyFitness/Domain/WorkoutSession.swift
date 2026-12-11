@@ -68,6 +68,19 @@ struct WorkoutSession: Codable {
       + pauses.reduce(0) { $0 + ($1.durationMilliseconds ?? 0) }
   }
 
+  var canDiscard: Bool {
+    guard phase == .review else { return false }
+    let exercises = Dictionary(grouping: plan.structuredSets, by: \.id.exerciseID)
+    let completedCycles = Dictionary(
+      pacedSets.map { ($0.id, $0.completedCycles) }, uniquingKeysWith: max)
+    let completedExercises = exercises.values.filter { sets in
+      sets.allSatisfy { set in
+        completedCycles[set.id, default: 0] / set.counting.cyclesPerRep >= set.reps
+      }
+    }.count
+    return completedExercises * 4 < exercises.count
+  }
+
   init(plan: WorkoutPlan, warmUp: [WarmUpMove], startedAt: Date) {
     schemaVersion = Self.currentSchemaVersion
     self.plan = plan

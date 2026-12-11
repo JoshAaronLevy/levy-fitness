@@ -41,6 +41,7 @@
 		A57A6E010000000000000058 /* BackupClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000055 /* BackupClient.swift */; };
 		A57A6E010000000000000059 /* WorkoutBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000056 /* WorkoutBackup.swift */; };
 		A57A6E01000000000000005A /* BackupSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57A6E010000000000000057 /* BackupSettingsView.swift */; };
+		A57A6E01000000000000005D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A57A6E01000000000000005C /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -80,6 +81,7 @@
 		A57A6E010000000000000055 /* BackupClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupClient.swift; sourceTree = "<group>"; };
 		A57A6E010000000000000056 /* WorkoutBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutBackup.swift; sourceTree = "<group>"; };
 		A57A6E010000000000000057 /* BackupSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSettingsView.swift; sourceTree = "<group>"; };
+		A57A6E01000000000000005C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -188,6 +190,7 @@
 		A57A6E010000000000000016 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				A57A6E01000000000000005C /* Assets.xcassets */,
 				A57A6E01000000000000001D /* BarlowSemiCondensed-SemiBold.ttf */,
 				A57A6E01000000000000001E /* Barlow-OFL.txt */,
 				A57A6E01000000000000002C /* exercises.v1.json */,
@@ -260,6 +263,7 @@
 				A57A6E010000000000000026 /* Barlow-OFL.txt in Resources */,
 				A57A6E010000000000000032 /* exercises.v1.json in Resources */,
 				A57A6E010000000000000048 /* warmups.v1.json in Resources */,
+				A57A6E01000000000000005D /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -392,6 +396,7 @@
 		A57A6E01000000000000000B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -411,6 +416,7 @@
 		A57A6E01000000000000000C /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;

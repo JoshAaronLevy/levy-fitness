@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WorkoutReviewView: View {
   @Environment(\.locale) private var locale
+  @State private var confirmsDiscard = false
 
   let session: WorkoutSession
   let player: WorkoutPlayer
@@ -27,15 +28,21 @@ struct WorkoutReviewView: View {
           symbol: "clock", color: WorkoutStyle.lilac)
       }
 
-      Button("Close review", systemImage: "xmark", action: player.deferReview)
-        .buttonStyle(.bordered)
-        .frame(minHeight: 44)
-        .disabled(player.saveFailure == .checkpoint)
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 12) { reviewActions }
+        VStack(alignment: .leading, spacing: 8) { reviewActions }
+      }
+      .buttonStyle(.bordered)
+      .disabled(player.saveFailure == .checkpoint)
 
       SetupSaveNotice(store: store)
-      if player.saveFailure != nil {
-        Label("Couldn’t save the workout.", systemImage: "exclamationmark.circle")
-          .font(.subheadline)
+      if let failure = player.saveFailure {
+        Label(
+          failure == .discard
+            ? "Couldn’t discard the workout. Try again." : "Couldn’t save the workout.",
+          systemImage: "exclamationmark.circle"
+        )
+        .font(.subheadline)
       }
 
       if session.pauses.contains(where: { $0.reason == .estimatedInterruption }) {
@@ -69,6 +76,29 @@ struct WorkoutReviewView: View {
         )
         .disabled(actuals == nil)
       }
+    }
+    .confirmationDialog(
+      "Discard this workout?", isPresented: $confirmsDiscard, titleVisibility: .visible
+    ) {
+      Button("Discard workout", role: .destructive) { player.discardWorkout(id: session.id) }
+      Button("Keep workout", role: .cancel) {}
+    } message: {
+      Text("This permanently removes this workout and its review edits.")
+    }
+  }
+
+  @ViewBuilder
+  private var reviewActions: some View {
+    Button("Close review", systemImage: "xmark", action: player.deferReview)
+      .frame(minHeight: 44)
+    if session.canDiscard {
+      Button(role: .destructive) {
+        confirmsDiscard = true
+      } label: {
+        Label("Discard workout", systemImage: "trash")
+      }
+      .tint(.red)
+      .frame(minHeight: 44)
     }
   }
 

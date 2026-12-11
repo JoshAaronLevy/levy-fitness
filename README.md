@@ -37,7 +37,7 @@ Tap **Start workout** and prop up your phone where you can see it. Eight 15-seco
 
 During a working set, tap **Finish Set** to record the reps completed at the timer’s pace and start the next rest. Finishing the last set opens Review. Tap **Pause** to stop at the current cue, then **Resume** to continue. Locking the phone or switching apps pauses playback. Reopening Levy Fitness restores the active workout or its review. From a paused working set, tap **Finish set early** to move on, or **End workout** to review what you reached.
 
-Review prefills results from the timer and groups sets by exercise. Expand a set to correct its weight or reps, edit each side of an alternating set, or mark it skipped. **Close review** preserves your edits. **Log workout** saves the submitted results locally and returns to setup.
+Review prefills results from the timer and groups sets by exercise. Expand a set to correct its weight or reps, edit each side of an alternating set, or mark it skipped. **Close review** preserves your edits. **Log workout** saves the submitted results locally and returns to setup. **Discard workout** is available in Review when you completed fewer than 25% of the planned exercises. An exercise counts as complete when all its planned sets reach their rep targets on the timer. Confirming the discard returns you to setup and clears the pending review.
 
 ## Review history
 
