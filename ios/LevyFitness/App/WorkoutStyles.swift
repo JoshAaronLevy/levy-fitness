@@ -296,14 +296,16 @@ struct WorkoutActionStyle: ButtonStyle {
     .frame(maxWidth: .infinity, minHeight: 48)
     .padding(.horizontal, 16)
     .padding(.vertical, 4)
-    .background(
-      isEnabled
-        ? (accent ?? WorkoutStyle.mint).opacity(configuration.isPressed ? 0.85 : 1)
-        : WorkoutStyle.surface,
-      in: RoundedRectangle(cornerRadius: 16)
-    )
-    .shadow(
-      color: accent != nil && isEnabled ? WorkoutStyle.plum.opacity(0.75) : .clear,
-      radius: 0, x: 1, y: configuration.isPressed ? 0 : 3)
+    .background {
+      RoundedRectangle(cornerRadius: 16)
+        .fill(
+          isEnabled
+            ? (accent ?? WorkoutStyle.mint).opacity(configuration.isPressed ? 0.85 : 1)
+            : WorkoutStyle.surface
+        )
+        .shadow(
+          color: accent != nil && isEnabled ? WorkoutStyle.plum.opacity(0.22) : .clear,
+          radius: 2, y: configuration.isPressed ? 0 : 2)
+    }
   }
 }
