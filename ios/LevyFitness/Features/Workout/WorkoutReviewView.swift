@@ -123,17 +123,22 @@ struct WorkoutTimesView: View {
   var body: some View {
     let manual = session.pauses.filter { $0.reason == .manual }
     let interruptions = session.pauses.filter { $0.reason != .manual }
-    let times = [
-      PhaseTime(id: "Warm-up", milliseconds: session.warmUpElapsed, color: WorkoutStyle.peach),
-      PhaseTime(id: "Working sets", milliseconds: session.workElapsed, color: WorkoutStyle.lilac),
-      PhaseTime(id: "Rest", milliseconds: session.restElapsed, color: WorkoutStyle.mint),
-      PhaseTime(
-        id: "Manual pauses (\(manual.count))", milliseconds: duration(of: manual),
-        color: WorkoutStyle.gold),
-      PhaseTime(
-        id: "Interruptions (\(interruptions.count))", milliseconds: duration(of: interruptions),
-        color: WorkoutStyle.link),
-    ]
+    let preparation =
+      session.preparationElapsed.map {
+        [PhaseTime(id: "First lift prep", milliseconds: $0, color: .blue)]
+      } ?? []
+    let times =
+      preparation + [
+        PhaseTime(id: "Warm-up", milliseconds: session.warmUpElapsed, color: WorkoutStyle.peach),
+        PhaseTime(id: "Working sets", milliseconds: session.workElapsed, color: WorkoutStyle.lilac),
+        PhaseTime(id: "Rest", milliseconds: session.restElapsed, color: WorkoutStyle.mint),
+        PhaseTime(
+          id: "Manual pauses (\(manual.count))", milliseconds: duration(of: manual),
+          color: WorkoutStyle.gold),
+        PhaseTime(
+          id: "Interruptions (\(interruptions.count))", milliseconds: duration(of: interruptions),
+          color: WorkoutStyle.link),
+      ]
 
     WorkoutPanel(title: "Time breakdown", symbol: "clock", color: WorkoutStyle.gold) {
       let total = times.reduce(0.0) { $0 + Double($1.milliseconds) }
@@ -195,8 +200,12 @@ struct WorkoutTimesView: View {
 
   private func pauseLocation(_ phase: WorkoutPhase) -> String {
     switch phase {
+    case .equipmentSetup:
+      return "First lift setup"
     case .warmUp(let index):
       return session.warmUp.indices.contains(index) ? session.warmUp[index].name : "Warm-up"
+    case .firstSetReady:
+      return "Get Ready!"
     case .working(let index):
       guard let set = plannedSet(at: index) else { return "Working set" }
       return "\(set.exerciseName), set \(set.id.occurrence)"

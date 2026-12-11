@@ -1,10 +1,19 @@
 import Foundation
 
 enum WorkoutPhase: Codable, Hashable {
+  case equipmentSetup
   case warmUp(Int)
+  case firstSetReady
   case working(Int)
   case rest(next: Int)
   case review
+
+  var canSkipWarmUps: Bool {
+    switch self {
+    case .equipmentSetup, .warmUp: true
+    default: false
+    }
+  }
 }
 
 struct WorkoutPause: Codable, Identifiable {
@@ -47,10 +56,11 @@ struct WorkoutSession: Codable {
   let warmUp: [WarmUpMove]
   let startedAt: Date
   private(set) var endedAt: Date?
-  private(set) var phase = WorkoutPhase.warmUp(0)
+  private(set) var phase = WorkoutPhase.equipmentSetup
   private(set) var phaseElapsed = 0
   private var shortenedRestDuration: Int?
   private(set) var lastCheckpointAt: Date
+  private(set) var preparationElapsed: Int?
   private(set) var warmUpElapsed = 0
   private(set) var workElapsed = 0
   private(set) var restElapsed = 0
@@ -64,7 +74,7 @@ struct WorkoutSession: Codable {
   var cycleDuration: Int { plan.timing.lowerMilliseconds + plan.timing.liftMilliseconds }
   var restDuration: Int { shortenedRestDuration ?? plan.timing.restMilliseconds }
   var elapsedMilliseconds: Int {
-    warmUpElapsed + workElapsed + restElapsed
+    (preparationElapsed ?? 0) + warmUpElapsed + workElapsed + restElapsed
       + pauses.reduce(0) { $0 + ($1.durationMilliseconds ?? 0) }
   }
 
@@ -91,6 +101,7 @@ struct WorkoutSession: Codable {
 
   func duration(for queue: [WorkoutPlan.PreviewSet]) -> Int {
     switch phase {
+    case .equipmentSetup, .firstSetReady: WorkoutTiming.preparationCountdownMilliseconds
     case .warmUp: segmentDuration
     case .working(let index):
       queue[index].set.reps * queue[index].set.counting.cyclesPerRep * cycleDuration
@@ -146,6 +157,14 @@ struct WorkoutSession: Codable {
     lastCheckpointAt = date
   }
 
+  mutating func skipWarmUps(at date: Date, queue: [WorkoutPlan.PreviewSet]) -> Bool {
+    guard phase.canSkipWarmUps else { return false }
+    finishPhase(at: date, queue: queue)
+    phase = .firstSetReady
+    lastCheckpointAt = date
+    return true
+  }
+
   mutating func shortenRest() -> Bool {
     let countdown = WorkoutTiming.readyCountdownMilliseconds
     guard case .rest = phase, restDuration - phaseElapsed > countdown else { return false }
@@ -171,9 +190,15 @@ struct WorkoutSession: Codable {
     at date: Date, queue: [WorkoutPlan.PreviewSet], earlySet: Bool = false
   ) {
     switch phase {
+    case .equipmentSetup:
+      preparationElapsed = (preparationElapsed ?? 0) + phaseElapsed
+      phase = warmUp.isEmpty ? .firstSetReady : .warmUp(0)
     case .warmUp(let index):
       warmUpElapsed += phaseElapsed
-      phase = warmUp.indices.contains(index + 1) ? .warmUp(index + 1) : .working(0)
+      phase = warmUp.indices.contains(index + 1) ? .warmUp(index + 1) : .firstSetReady
+    case .firstSetReady:
+      preparationElapsed = (preparationElapsed ?? 0) + phaseElapsed
+      phase = .working(0)
     case .working(let index):
       workElapsed += phaseElapsed
       pacedSets.append(

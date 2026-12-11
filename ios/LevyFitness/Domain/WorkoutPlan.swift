@@ -85,7 +85,7 @@ struct WorkoutPlan: Codable, Identifiable {
   let structuredSets: [PlannedSet]
   let order: [PlannedSet.ID]
   let timing: WorkoutTiming
-  let estimatedMilliseconds: Int
+  var estimatedMilliseconds: Int
   var checkIns: [ProgressionCheckIn]?
 
   struct PreviewSet: Identifiable {
@@ -159,6 +159,7 @@ struct WorkoutPlan: Codable, Identifiable {
 
 struct WorkoutTiming: Codable {
   static let readyCountdownMilliseconds = 10_000
+  static let preparationCountdownMilliseconds = 15_000
 
   let warmUpMilliseconds: Int
   let liftMilliseconds: Int
@@ -170,7 +171,9 @@ struct WorkoutTiming: Codable {
     restMilliseconds: 45_000)
 
   func duration(of sets: [PlannedSet]) -> Int? {
-    var total = warmUpMilliseconds + max(0, sets.count - 1) * restMilliseconds
+    var total =
+      2 * Self.preparationCountdownMilliseconds + warmUpMilliseconds
+      + max(0, sets.count - 1) * restMilliseconds
     for set in sets {
       let millisecondsPerRep = (liftMilliseconds + lowerMilliseconds) * set.counting.cyclesPerRep
       let work = set.reps.multipliedReportingOverflow(by: millisecondsPerRep)

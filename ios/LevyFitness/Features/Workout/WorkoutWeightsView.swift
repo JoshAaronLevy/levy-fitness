@@ -259,10 +259,13 @@ struct WorkoutWeightsView: View {
 
   private func openPreview(using planning: WorkoutPlanningDraft, sets: [PlannedSet]) {
     let draft = store.setup.draft
-    if var preview = planning.preview, preview.matches(draft: draft, sets: sets) {
+    if var preview = planning.preview, preview.matches(draft: draft, sets: sets),
+      let duration = preview.timing.duration(of: sets)
+    {
       let answers = planning.answeredCheckIns(for: sets)
-      if (preview.checkIns ?? []) != answers {
+      if (preview.checkIns ?? []) != answers || preview.estimatedMilliseconds != duration {
         preview.checkIns = answers
+        preview.estimatedMilliseconds = duration
         var updated = planning
         updated.preview = preview
         store.update { $0.draft.planning = updated }

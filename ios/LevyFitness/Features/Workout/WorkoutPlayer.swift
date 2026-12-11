@@ -104,6 +104,17 @@ final class WorkoutPlayer {
     saveCheckpoint(next, at: now, wallTime: date, resumeAfterSave: true)
   }
 
+  func skipWarmUps() {
+    guard sceneIsActive, isRunning, saveFailure == nil, var next = session,
+      next.phase.canSkipWarmUps
+    else { return }
+    let now = clock.now
+    let date = Date.now
+    next.advance(by: elapsedSinceAnchor(at: now), through: date, queue: queue)
+    guard next.skipWarmUps(at: date, queue: queue) else { return }
+    saveCheckpoint(next, at: now, wallTime: date, resumeAfterSave: true)
+  }
+
   func shortenRest() {
     guard sceneIsActive, isRunning, saveFailure == nil, var next = session,
       case .rest = next.phase

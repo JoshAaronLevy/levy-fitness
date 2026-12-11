@@ -39,8 +39,12 @@ struct WorkoutLiveView: View {
   @ViewBuilder
   private func phaseContent(elapsed: Int) -> some View {
     switch session.phase {
+    case .equipmentSetup:
+      playbackPage { equipmentSetup(at: elapsed) }
     case .warmUp(let index):
       playbackPage { warmUp(at: elapsed, index: index) }
+    case .firstSetReady:
+      playbackPage { firstSetReady(at: elapsed) }
     case .working(let index):
       let entry = player.queue[index]
       let duration = session.duration(for: player.queue)
@@ -82,6 +86,34 @@ struct WorkoutLiveView: View {
         .id(session.phase)
       }
     }
+  }
+
+  private func equipmentSetup(at elapsed: Int) -> some View {
+    let first = player.queue[0]
+    let duration = WorkoutTiming.preparationCountdownMilliseconds
+    let remaining = duration - elapsed
+    let instruction =
+      first.set.loadBasis == .bodyweight
+      ? first.set.loadLabel(locale: locale) : first.instruction.label(locale: locale)
+
+    return VStack(spacing: 9) {
+      Text("First lift")
+        .font(.headline)
+      Text(first.set.exerciseName)
+        .font(WorkoutStyle.displayFont(size: 45))
+        .accessibilityAddTraits(.isHeader)
+      Text(instruction)
+        .font(.title2.weight(.semibold))
+      countdown(remaining, label: "Time left to set up the first lift")
+      if !reduceMotion {
+        countdownTrack(remaining: remaining, duration: duration)
+      }
+    }
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity)
+    .padding(18)
+    .foregroundStyle(WorkoutStyle.plum)
+    .workoutHeroCard(color: first.set.group.workoutColor)
   }
 
   private func warmUp(at elapsed: Int, index: Int) -> some View {
@@ -153,33 +185,54 @@ struct WorkoutLiveView: View {
   private func rest(at elapsed: Int, next: Int) -> some View {
     let remaining = session.restDuration - elapsed
     let isFinalCountdown = remaining <= WorkoutTiming.readyCountdownMilliseconds
+
+    return VStack(spacing: 14) {
+      transitionCountdown(
+        isFinalCountdown ? "Get ready" : "Rest", label: "Rest time remaining",
+        remaining: remaining, duration: session.plan.timing.restMilliseconds,
+        emphasized: isFinalCountdown)
+      nextLift("Next lift", entry: player.queue[next])
+    }
+  }
+
+  private func firstSetReady(at elapsed: Int) -> some View {
+    let duration = WorkoutTiming.preparationCountdownMilliseconds
+
+    return VStack(spacing: 14) {
+      transitionCountdown(
+        "Get Ready!", label: "Time until the first lift", remaining: duration - elapsed,
+        duration: duration, emphasized: true)
+      nextLift("First lift", entry: player.queue[0], showsSetup: true)
+    }
+  }
+
+  private func transitionCountdown(
+    _ title: LocalizedStringKey, label: LocalizedStringKey, remaining: Int, duration: Int,
+    emphasized: Bool
+  ) -> some View {
     let millisecondsIntoSecond = (1_000 - remaining % 1_000) % 1_000
     let pulseProgress = min(1, Double(millisecondsIntoSecond) / 320)
     let pulse =
-      isFinalCountdown && remaining > 0 && player.isRunning && !reduceMotion
+      emphasized && remaining > 0 && player.isRunning && !reduceMotion
       ? 1 + 0.06 * sin(.pi * pulseProgress) : 1
 
-    return VStack(spacing: 14) {
-      VStack(spacing: 10) {
-        Text(isFinalCountdown ? "Get ready" : "Rest")
-          .font(WorkoutStyle.displayFont(size: 48))
-          .accessibilityAddTraits(.isHeader)
-        countdown(remaining, label: "Rest time remaining")
-          .scaleEffect(pulse)
-          .frame(maxWidth: .infinity)
-          .background(
-            isFinalCountdown ? WorkoutStyle.gold : WorkoutStyle.paper,
-            in: RoundedRectangle(cornerRadius: 18))
-        if !reduceMotion {
-          countdownTrack(remaining: remaining, duration: session.plan.timing.restMilliseconds)
-        }
+    return VStack(spacing: 10) {
+      Text(title)
+        .font(WorkoutStyle.displayFont(size: 48))
+        .accessibilityAddTraits(.isHeader)
+      countdown(remaining, label: label)
+        .scaleEffect(pulse)
+        .frame(maxWidth: .infinity)
+        .background(
+          emphasized ? WorkoutStyle.gold : WorkoutStyle.paper,
+          in: RoundedRectangle(cornerRadius: 18))
+      if !reduceMotion {
+        countdownTrack(remaining: remaining, duration: duration)
       }
-      .padding(18)
-      .foregroundStyle(WorkoutStyle.plum)
-      .workoutHeroCard(color: WorkoutStyle.lilac)
-
-      nextLift("Next lift", entry: player.queue[next])
     }
+    .padding(18)
+    .foregroundStyle(WorkoutStyle.plum)
+    .workoutHeroCard(color: WorkoutStyle.lilac)
   }
 
   private func countdown(_ milliseconds: Int, label: LocalizedStringKey) -> some View {
@@ -269,7 +322,12 @@ struct WorkoutLiveView: View {
       }
     } else {
       VStack(spacing: 8) {
-        if case .rest = session.phase {
+        if session.phase.canSkipWarmUps {
+          Button("Skip warm-ups", action: player.skipWarmUps)
+            .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.mint, symbol: "forward.end.fill"))
+            .accessibilityHint("Starts the 15-second Get Ready countdown")
+            .disabled(!player.isRunning)
+        } else if case .rest = session.phase {
           Button("Ready", action: player.shortenRest)
             .buttonStyle(WorkoutActionStyle(accent: WorkoutStyle.mint, symbol: "timer"))
             .accessibilityHint("Shortens the rest to ten seconds")

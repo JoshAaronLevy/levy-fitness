@@ -83,7 +83,9 @@ const plannedSet = z
   );
 
 const phase = z.union([
+  z.strictObject({ equipmentSetup: z.strictObject({}) }),
   z.strictObject({ warmUp: z.strictObject({ _0: nonnegative }) }),
+  z.strictObject({ firstSetReady: z.strictObject({}) }),
   z.strictObject({ working: z.strictObject({ _0: nonnegative }) }),
   z.strictObject({ rest: z.strictObject({ next: positive }) }),
 ]);
@@ -129,6 +131,7 @@ const sessionSchema = z.strictObject({
   phase: z.strictObject({ review: z.strictObject({}) }),
   phaseElapsed: z.literal(0),
   lastCheckpointAt: swiftDate,
+  preparationElapsed: nonnegative.optional(),
   warmUpElapsed: nonnegative,
   workElapsed: nonnegative,
   restElapsed: nonnegative,
@@ -228,7 +231,8 @@ export const workoutDocument = z
       session.pauses.every(({ phase }) => {
         if ("warmUp" in phase) return phase.warmUp._0 < session.warmUp.length;
         if ("working" in phase) return phase.working._0 < ordered.length;
-        return phase.rest.next < ordered.length;
+        if ("rest" in phase) return phase.rest.next < ordered.length;
+        return true;
       }) &&
       session.pacedSets.every((paced, index) => {
         const set = sets.get(reached[index]);
